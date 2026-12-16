@@ -6,9 +6,10 @@
 
 import { TrackingData, getStoredTracking } from "./tracking";
 import {
+  DATABASE_URL,
   insertBookingToDatabase,
   updateBookingStatusInDatabase,
-  fetchBookingsFromDatabase,
+  fetchDatabaseSnapshot,
 } from "./db";
 
 export type ServiceCategory =
@@ -1287,8 +1288,8 @@ let lastDbSyncTime = 0;
 let isDbSyncInProgress = false;
 
 /**
- * Synchronizes local storage bookings with live Neon PostgreSQL database.
- * Merges records and guarantees any pending local bookings get pushed to Neon DB.
+ * Synchronizes local storage with live Neon PostgreSQL database.
+ * Neon PostgreSQL is treated as the authoritative source of truth (including empty tables).
  */
 export async function syncBookingsWithDatabase(): Promise<Booking[]> {
   if (typeof window === "undefined" || isDbSyncInProgress) {
@@ -1297,37 +1298,26 @@ export async function syncBookingsWithDatabase(): Promise<Booking[]> {
 
   isDbSyncInProgress = true;
   try {
-    const dbBookings = await fetchBookingsFromDatabase(250);
-    if (!dbBookings || dbBookings.length === 0) {
+    const snapshot = await fetchDatabaseSnapshot(250);
+    if (!snapshot.ok) {
       return getBookings();
     }
 
-    const localBookings = getBookings();
-    const map = new Map<string, Booking>();
-
-    // 1. Populate map with DB bookings
-    for (const b of dbBookings) {
-      map.set(b.id, b);
-    }
-
-    // 2. Identify any local bookings not yet in DB and push them to Neon DB
-    for (const b of localBookings) {
-      if (!map.has(b.id)) {
-        map.set(b.id, b);
-        insertBookingToDatabase(b).catch((err) =>
-          console.warn(`[Neon DB] Failed to push pending local booking ${b.id}:`, err)
-        );
-      }
-    }
-
-    // 3. Sort by createdAt descending
-    const merged = Array.from(map.values()).sort(
+    const dbBookings = (snapshot.bookings || []).sort(
       (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
     );
 
-    localStorage.setItem(STORAGE_KEYS.BOOKINGS, JSON.stringify(merged));
+    localStorage.setItem(STORAGE_KEYS.BOOKINGS, JSON.stringify(dbBookings));
+    localStorage.setItem(STORAGE_KEYS.CUSTOMERS, JSON.stringify(snapshot.customers || []));
+    localStorage.setItem(STORAGE_KEYS.TECHNICIANS, JSON.stringify(snapshot.technicians || []));
+    localStorage.setItem(STORAGE_KEYS.AMC, JSON.stringify(snapshot.amcContracts || []));
+    localStorage.setItem(STORAGE_KEYS.TRANSACTIONS, JSON.stringify(snapshot.transactions || []));
+
     window.dispatchEvent(new Event("egs_bookings_updated"));
-    return merged;
+    window.dispatchEvent(new Event("egs_customers_updated"));
+    window.dispatchEvent(new Event("egs_amc_updated"));
+    window.dispatchEvent(new Event("egs_transactions_updated"));
+    return dbBookings;
   } catch (err) {
     console.warn("[Neon DB] Background sync skipped:", err);
     return getBookings();
@@ -1337,7 +1327,8 @@ export async function syncBookingsWithDatabase(): Promise<Booking[]> {
 }
 
 export function getBookings(): Booking[] {
-  if (typeof window === "undefined") return SEED_BOOKINGS;
+  const defaultFallback = DATABASE_URL ? [] : SEED_BOOKINGS;
+  if (typeof window === "undefined") return defaultFallback;
 
   // Background sync throttle (every 15 seconds)
   const now = Date.now();
@@ -1351,8 +1342,10 @@ export function getBookings(): Booking[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEYS.BOOKINGS);
     if (!raw) {
-      localStorage.setItem(STORAGE_KEYS.BOOKINGS, JSON.stringify(SEED_BOOKINGS));
-      return SEED_BOOKINGS;
+      if (!DATABASE_URL) {
+        localStorage.setItem(STORAGE_KEYS.BOOKINGS, JSON.stringify(SEED_BOOKINGS));
+      }
+      return defaultFallback;
     }
     const parsed: Booking[] = JSON.parse(raw);
     return parsed.map((b) => ({
@@ -1360,7 +1353,7 @@ export function getBookings(): Booking[] {
       status: normalizeBookingStatus(b.status),
     }));
   } catch {
-    return SEED_BOOKINGS;
+    return defaultFallback;
   }
 }
 
@@ -1461,16 +1454,19 @@ export function updateBookingStatus(
 }
 
 export function getTechnicians(): Technician[] {
-  if (typeof window === "undefined") return SEED_TECHNICIANS;
+  const defaultFallback = DATABASE_URL ? [] : SEED_TECHNICIANS;
+  if (typeof window === "undefined") return defaultFallback;
   try {
     const raw = localStorage.getItem(STORAGE_KEYS.TECHNICIANS);
     if (!raw) {
-      localStorage.setItem(STORAGE_KEYS.TECHNICIANS, JSON.stringify(SEED_TECHNICIANS));
-      return SEED_TECHNICIANS;
+      if (!DATABASE_URL) {
+        localStorage.setItem(STORAGE_KEYS.TECHNICIANS, JSON.stringify(SEED_TECHNICIANS));
+      }
+      return defaultFallback;
     }
     return JSON.parse(raw);
   } catch {
-    return SEED_TECHNICIANS;
+    return defaultFallback;
   }
 }
 
@@ -1513,18 +1509,21 @@ export function normalizeAMCContract(c: AMCContract): AMCContract {
 }
 
 export function getAMCContracts(): AMCContract[] {
-  let list: AMCContract[] = SEED_AMC;
+  const defaultFallback = DATABASE_URL ? [] : SEED_AMC;
+  let list: AMCContract[] = defaultFallback;
   if (typeof window !== "undefined") {
     try {
       const raw = localStorage.getItem(STORAGE_KEYS.AMC);
       if (!raw) {
-        localStorage.setItem(STORAGE_KEYS.AMC, JSON.stringify(SEED_AMC));
-        list = SEED_AMC;
+        if (!DATABASE_URL) {
+          localStorage.setItem(STORAGE_KEYS.AMC, JSON.stringify(SEED_AMC));
+        }
+        list = defaultFallback;
       } else {
         list = JSON.parse(raw);
       }
     } catch {
-      list = SEED_AMC;
+      list = defaultFallback;
     }
   }
   return list.map(normalizeAMCContract);
@@ -1940,17 +1939,18 @@ export const SEED_CUSTOMERS: Customer[] = [
 ];
 
 export function getCustomers(): Customer[] {
-  let baseCustomers = SEED_CUSTOMERS;
+  const defaultFallback = DATABASE_URL ? [] : SEED_CUSTOMERS;
+  let baseCustomers = defaultFallback;
   if (typeof window !== "undefined") {
     try {
       const raw = localStorage.getItem(STORAGE_KEYS.CUSTOMERS);
       if (raw) {
         baseCustomers = JSON.parse(raw);
-      } else {
+      } else if (!DATABASE_URL) {
         localStorage.setItem(STORAGE_KEYS.CUSTOMERS, JSON.stringify(SEED_CUSTOMERS));
       }
     } catch {
-      baseCustomers = SEED_CUSTOMERS;
+      baseCustomers = defaultFallback;
     }
   }
 
@@ -2328,16 +2328,19 @@ export function getUPIQRCodeUrl(upiUrl: string, size = 260): string {
 }
 
 export function getTransactions(): PaymentTransaction[] {
-  if (typeof window === "undefined") return SEED_TRANSACTIONS;
+  const defaultFallback = DATABASE_URL ? [] : SEED_TRANSACTIONS;
+  if (typeof window === "undefined") return defaultFallback;
   try {
     const raw = localStorage.getItem(STORAGE_KEYS.TRANSACTIONS);
     if (!raw) {
-      localStorage.setItem(STORAGE_KEYS.TRANSACTIONS, JSON.stringify(SEED_TRANSACTIONS));
-      return SEED_TRANSACTIONS;
+      if (!DATABASE_URL) {
+        localStorage.setItem(STORAGE_KEYS.TRANSACTIONS, JSON.stringify(SEED_TRANSACTIONS));
+      }
+      return defaultFallback;
     }
     return JSON.parse(raw);
   } catch {
-    return SEED_TRANSACTIONS;
+    return defaultFallback;
   }
 }
 

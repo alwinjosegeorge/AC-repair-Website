@@ -400,3 +400,176 @@ export async function fetchDashboardKpisFromDatabase() {
     return null;
   }
 }
+
+export interface DatabaseSnapshot {
+  ok: boolean;
+  bookings?: Booking[];
+  customers?: Customer[];
+  technicians?: Technician[];
+  amcContracts?: import("./store").AMCContract[];
+  transactions?: import("./store").PaymentTransaction[];
+}
+
+/**
+ * Fetch a full authoritative snapshot of all operational tables from Neon PostgreSQL.
+ * Distinguishes between a live DB with 0 rows (ok: true, empty arrays) and an offline/unconfigured DB (ok: false).
+ */
+export async function fetchDatabaseSnapshot(limit = 250): Promise<DatabaseSnapshot> {
+  if (!DATABASE_URL) {
+    return { ok: false };
+  }
+
+  try {
+    const [bookingRows, customerRows, techRows, amcRows, paymentRows] = await Promise.all([
+      sql.query(`SELECT * FROM bookings ORDER BY created_at DESC LIMIT $1;`, [limit]),
+      sql.query(`SELECT * FROM customers ORDER BY created_at DESC LIMIT $1;`, [limit]),
+      sql.query(`SELECT * FROM technicians ORDER BY rating DESC, name ASC;`),
+      sql.query(`SELECT * FROM amc_contracts ORDER BY created_at DESC LIMIT $1;`, [limit]),
+      sql.query(`SELECT * FROM payment_transactions ORDER BY created_at DESC LIMIT $1;`, [limit]),
+    ]);
+
+    const bookings: Booking[] = Array.isArray(bookingRows)
+      ? bookingRows.map((r: any) => ({
+          id: r.id,
+          createdAt: r.created_at ? new Date(r.created_at).toISOString() : new Date().toISOString(),
+          status: (r.status as BookingStatus) || "NEW",
+          serviceCategory: r.service_category || "ac-service",
+          serviceName: r.service_name || "AC Service",
+          subService: r.sub_service || undefined,
+          acType: r.ac_type || "Split AC",
+          acBrand: r.ac_brand || undefined,
+          unitCount: r.unit_count || "1",
+          issueDescription: r.issue_description || undefined,
+          preferredDate: r.preferred_date || undefined,
+          preferredSlot: r.preferred_slot || undefined,
+          customerName: r.customer_name || "",
+          phone: r.phone || "",
+          whatsappNumber: r.whatsapp_number || undefined,
+          alternatePhone: r.alternate_phone || undefined,
+          email: r.email || undefined,
+          houseBuilding: r.house_building || undefined,
+          area: r.area || undefined,
+          address: r.address || "",
+          landmark: r.landmark || undefined,
+          city: r.city || "",
+          pincode: r.pincode || "",
+          locationCoordinates:
+            r.latitude && r.longitude
+              ? { latitude: Number(r.latitude), longitude: Number(r.longitude) }
+              : undefined,
+          specialNotes: r.special_notes || undefined,
+          estimatedAmount: Number(r.estimated_amount || 0),
+          assignedTechnicianId: r.assigned_technician_id || undefined,
+          assignedTechnicianName: r.assigned_technician_name || undefined,
+          attribution: typeof r.attribution === "string" ? JSON.parse(r.attribution) : (r.attribution || {}),
+        }))
+      : [];
+
+    const customers: Customer[] = Array.isArray(customerRows)
+      ? customerRows.map((r: any) => ({
+          id: r.id,
+          name: r.name || "",
+          mobile: r.mobile || "",
+          whatsapp: r.whatsapp || r.mobile || "",
+          email: r.email || "",
+          address: r.address || "",
+          pin: r.pin || "",
+          location: r.location || "",
+          locationCoordinates:
+            r.latitude && r.longitude
+              ? { latitude: Number(r.latitude), longitude: Number(r.longitude) }
+              : undefined,
+          previousServices: Array.isArray(r.previous_services) ? r.previous_services : [],
+          acType: r.ac_type || "Split AC",
+          numberOfUnits: r.number_of_units || "1",
+          amcStatus: r.amc_status || "None",
+          amcPlan: r.amc_plan || undefined,
+          bookingHistory: [],
+          totalSpend: Number(r.total_spend || 0),
+          lastBookingDate: r.last_booking_date || undefined,
+        }))
+      : [];
+
+    const technicians: Technician[] = Array.isArray(techRows)
+      ? techRows.map((r: any) => ({
+          id: r.id,
+          name: r.name,
+          phone: r.phone,
+          city: r.city,
+          rating: Number(r.rating || 4.9),
+          experienceYears: Number(r.experience_years || 5),
+          specialization: Array.isArray(r.specialization) ? r.specialization : [],
+          status: r.status || "available",
+          activeJobsCount: Number(r.active_jobs_count || 0),
+        }))
+      : [];
+
+    const amcContracts: import("./store").AMCContract[] = Array.isArray(amcRows)
+      ? amcRows.map((r: any) => ({
+          id: r.id,
+          contractNo: r.contract_no,
+          amcStartDate: r.amc_start_date ? new Date(r.amc_start_date).toISOString().split("T")[0] : "",
+          amcEndDate: r.amc_end_date ? new Date(r.amc_end_date).toISOString().split("T")[0] : "",
+          customerId: r.customer_id || undefined,
+          customerName: r.customer_name || "",
+          phone: r.phone || "",
+          whatsapp: r.whatsapp || r.phone || "",
+          email: r.email || undefined,
+          city: r.city || "",
+          address: r.address || undefined,
+          numberOfUnits: Number(r.number_of_units || 1),
+          serviceFrequency: r.service_frequency || "Quarterly (4 Services/Year)",
+          lastServiceDate: r.last_service_date ? new Date(r.last_service_date).toISOString().split("T")[0] : "",
+          lastServiceDetails: r.last_service_details || undefined,
+          lastServiceTechnician: r.last_service_technician || undefined,
+          nextServiceDate: r.next_service_date ? new Date(r.next_service_date).toISOString().split("T")[0] : "",
+          nextServiceSlot: r.next_service_slot || undefined,
+          nextServiceStatus: r.next_service_status || "scheduled",
+          planName: r.plan_name || "Residential Saver",
+          servicesIncluded: Number(r.services_included || 4),
+          servicesCompleted: Number(r.services_completed || 0),
+          status: r.status || "active",
+          amount: Number(r.amount || 0),
+          renewalDiscountPercent: r.renewal_discount_percent != null ? Number(r.renewal_discount_percent) : 10,
+          lastRenewedDate: r.last_renewed_date ? new Date(r.last_renewed_date).toISOString().split("T")[0] : undefined,
+          renewalHistory: Array.isArray(r.renewal_history) ? r.renewal_history : [],
+        }))
+      : [];
+
+    const transactions: import("./store").PaymentTransaction[] = Array.isArray(paymentRows)
+      ? paymentRows.map((r: any) => ({
+          id: r.id,
+          invoiceNo: r.invoice_no,
+          bookingId: r.booking_id || undefined,
+          amcContractNo: r.amc_contract_no || undefined,
+          customerName: r.customer_name || "",
+          phone: r.phone || "",
+          whatsapp: r.whatsapp || undefined,
+          amount: Number(r.amount || 0),
+          subtotal: Number(r.subtotal || 0),
+          taxAmount: Number(r.tax_amount || 0),
+          paymentMethod: r.payment_method || "UPI / QR Code",
+          status: r.status || "PAID",
+          transactionRef: r.transaction_ref || undefined,
+          technicianId: r.technician_id || undefined,
+          technicianName: r.technician_name || undefined,
+          serviceName: r.service_name || "AC Service",
+          createdAt: r.created_at ? new Date(r.created_at).toISOString() : new Date().toISOString(),
+          paidAt: r.paid_at ? new Date(r.paid_at).toISOString() : undefined,
+          notes: r.notes || undefined,
+        }))
+      : [];
+
+    return {
+      ok: true,
+      bookings,
+      customers,
+      technicians,
+      amcContracts,
+      transactions,
+    };
+  } catch (err) {
+    console.error("Failed to fetch database snapshot from Neon DB:", err);
+    return { ok: false };
+  }
+}
