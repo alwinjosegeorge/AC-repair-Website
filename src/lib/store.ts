@@ -1272,16 +1272,22 @@ const STORAGE_KEYS = {
  * Storage helpers & Neon PostgreSQL Synchronization
  */
 
-function generateBookingId(existingBookings: Booking[]): string {
+export function generateUniqueCode(prefix: string, existingIds?: Set<string>): string {
   const year = new Date().getFullYear();
-  const existingIds = new Set(existingBookings.map((b) => b.id));
   let candidate = "";
   do {
     const timePart = Date.now().toString().slice(-4);
     const randPart = Math.floor(10 + Math.random() * 90);
-    candidate = `EGS-${year}-${timePart}${randPart}`;
-  } while (existingIds.has(candidate));
+    candidate = `${prefix}-${year}-${timePart}${randPart}`;
+  } while (existingIds?.has(candidate));
   return candidate;
+}
+
+function generateBookingId(existingBookings: Booking[]): string {
+  return generateUniqueCode(
+    "EGS",
+    new Set(existingBookings.map((b) => b.id))
+  );
 }
 
 let lastDbSyncTime = 0;
@@ -2533,8 +2539,8 @@ export function recordBookingPayment(
   const subtotal = Math.round((finalAmount / 1.18) * 100) / 100;
   const taxAmount = Math.round((finalAmount - subtotal) * 100) / 100;
 
-  const txnId = `TXN-2026-${Math.floor(8810 + Math.random() * 900)}`;
-  const invNo = `INV-2026-${booking.id.replace(/\D/g, "") || Date.now().toString().slice(-4)}`;
+  const txnId = generateUniqueCode("TXN");
+  const invNo = `INV-${new Date().getFullYear()}-${booking.id.replace(/\D/g, "") || Date.now().toString().slice(-4)}`;
 
   const txn: PaymentTransaction = {
     id: txnId,

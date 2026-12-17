@@ -41,6 +41,7 @@ import {
   EGS_CALL_NUMBER,
   EGS_WHATSAPP_NUMBER,
   syncBookingsWithDatabase,
+  generateUniqueCode,
   generateTaxInvoiceWhatsAppURL,
   formatDisplayDate,
   formatDateTime,
@@ -4554,7 +4555,10 @@ export function AdminDashboard({ onLock }: { onLock?: () => void } = {}) {
 
                   const newContract: AMCContract = {
                     id: `amc-${Date.now()}`,
-                    contractNo: `AMC-2026-${125 + amcContracts.length}`,
+                    contractNo: generateUniqueCode(
+                      "AMC",
+                      new Set(amcContracts.map((c) => c.contractNo))
+                    ),
                     customerName: newCustName,
                     phone: newCustPhone,
                     whatsapp: newCustPhone,
@@ -5367,9 +5371,9 @@ export function AdminDashboard({ onLock }: { onLock?: () => void } = {}) {
                     const finalAmount = recordPayAmount;
                     const subtotal = Math.round((finalAmount / 1.18) * 100) / 100;
                     const taxAmount = Math.round((finalAmount - subtotal) * 100) / 100;
-                    const invNo = `INV-2026-${Math.floor(8820 + Math.random() * 800)}`;
+                    const invNo = generateUniqueCode("INV");
                     const txn: PaymentTransaction = {
-                      id: `TXN-2026-${Math.floor(8820 + Math.random() * 800)}`,
+                      id: generateUniqueCode("TXN"),
                       invoiceNo: invNo,
                       customerName: recordPayCustName || "Walk-in Customer",
                       phone: recordPayCustPhone || "+91 98956 88833",

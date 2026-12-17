@@ -682,6 +682,7 @@ export function BookingWizard({
   // Step 5 Submit -> Step 6 Confirmation
   const handleSubmitBooking = (e: React.FormEvent) => {
     e.preventDefault();
+    if (createdBooking) return;
     setErrorMsg("");
 
     const cleanContact = contactPhone.replace(/\D/g, "");

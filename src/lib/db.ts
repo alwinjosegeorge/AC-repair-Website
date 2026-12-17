@@ -136,10 +136,11 @@ export async function insertBookingToDatabase(booking: Booking): Promise<{
 
     // 2. Upsert customer record
     try {
-      const cleanPhone = (booking.phone || "").replace(/\D/g, "");
+      const rawDigits = (booking.phone || "").replace(/\D/g, "");
+      const cleanPhone = rawDigits.length > 10 ? rawDigits.slice(-10) : rawDigits;
       if (cleanPhone) {
         const existingCust = await sql.query(
-          `SELECT id, total_spend FROM customers WHERE mobile = $1 LIMIT 1;`,
+          `SELECT id, total_spend FROM customers WHERE RIGHT(REGEXP_REPLACE(mobile, '[^0-9]', '', 'g'), 10) = $1 LIMIT 1;`,
           [cleanPhone]
         );
 
@@ -167,7 +168,8 @@ export async function insertBookingToDatabase(booking: Booking): Promise<{
             ]
           );
         } else {
-          const custId = `CUST-2026-${Math.floor(1000 + Math.random() * 9000)}`;
+          const year = new Date().getFullYear();
+          const custId = `CUST-${year}-${Date.now().toString().slice(-4)}${Math.floor(10 + Math.random() * 90)}`;
           await sql.query(
             `INSERT INTO customers (
               id, name, mobile, whatsapp, email, address, pin, location,
@@ -177,7 +179,8 @@ export async function insertBookingToDatabase(booking: Booking): Promise<{
               $1, $2, $3, $4, $5, $6, $7, $8,
               $9, $10, ARRAY[$11], $12, $13,
               $14, $15
-            );`,
+            )
+            ON CONFLICT (id) DO NOTHING;`,
             [
               custId,
               booking.customerName,
