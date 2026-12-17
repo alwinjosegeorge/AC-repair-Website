@@ -1273,15 +1273,15 @@ const STORAGE_KEYS = {
  */
 
 function generateBookingId(existingBookings: Booking[]): string {
-  let maxNum = 1095;
-  for (const b of existingBookings) {
-    const match = b.id.match(/EGS-\d{4}-(\d+)/);
-    if (match && match[1]) {
-      const n = parseInt(match[1], 10);
-      if (!isNaN(n) && n > maxNum) maxNum = n;
-    }
-  }
-  return `EGS-2026-${maxNum + 1}`;
+  const year = new Date().getFullYear();
+  const existingIds = new Set(existingBookings.map((b) => b.id));
+  let candidate = "";
+  do {
+    const timePart = Date.now().toString().slice(-4);
+    const randPart = Math.floor(10 + Math.random() * 90);
+    candidate = `EGS-${year}-${timePart}${randPart}`;
+  } while (existingIds.has(candidate));
+  return candidate;
 }
 
 let lastDbSyncTime = 0;

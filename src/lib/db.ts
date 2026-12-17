@@ -98,7 +98,8 @@ export async function insertBookingToDatabase(booking: Booking): Promise<{
         assigned_technician_id = EXCLUDED.assigned_technician_id,
         assigned_technician_name = EXCLUDED.assigned_technician_name,
         estimated_amount = EXCLUDED.estimated_amount,
-        updated_at = NOW();`,
+        updated_at = NOW()
+      WHERE bookings.phone = EXCLUDED.phone;`,
       [
         booking.id,
         booking.status || "NEW",
