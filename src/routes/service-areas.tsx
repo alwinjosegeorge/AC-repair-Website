@@ -17,24 +17,18 @@ import {
 import { EGS_CALL_NUMBER, EGS_WHATSAPP_NUMBER } from "@/lib/store";
 import { trackCallClick, trackWhatsAppClick } from "@/lib/tracking";
 import { WhatsAppIcon } from "@/components/WhatsAppIcon";
+import { buildSeoHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/service-areas")({
-  head: () => ({
-    meta: [
-      { title: "Service Areas & Regional Hubs in Kerala & Chennai | EGS INDIA" },
-      {
-        name: "description",
-        content:
-          "EGS INDIA provides fast 90-minute AC repair, deep jet service, installation and AMC across Kollam, Thiruvananthapuram, Ernakulam (Kochi), Thrissur, and Chennai.",
-      },
-      { property: "og:title", content: "Service Areas & Regional Hubs | EGS INDIA" },
-      {
-        property: "og:description",
-        content:
-          "Find your nearest EGS HVAC service center. Rapid technician dispatch across Kerala and Tamil Nadu.",
-      },
-    ],
-  }),
+  head: () =>
+    buildSeoHead({
+      title: "Service Areas & Regional Hubs in Kerala, Chennai & Bangalore | EGS INDIA",
+      description:
+        "EGS INDIA provides fast 90-minute AC repair, deep jet service, installation and AMC across Kollam, Thiruvananthapuram, Ernakulam (Kochi), Thrissur, Alappuzha, Kottayam, Kozhikode, Chennai & Bangalore.",
+      path: "/service-areas",
+      keywords:
+        "EGS INDIA service areas, AC repair Kollam, AC service Kochi Ernakulam, AC service Trivandrum, AC repair Thrissur, AC service Chennai",
+    }),
   component: ServiceAreasPage,
 });
 

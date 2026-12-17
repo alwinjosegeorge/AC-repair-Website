@@ -5,8 +5,18 @@ import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { EGS_CALL_NUMBER, EGS_WHATSAPP_NUMBER } from "@/lib/store";
 import { WhatsAppIcon } from "@/components/WhatsAppIcon";
+import { buildSeoHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/contact")({
+  head: () =>
+    buildSeoHead({
+      title: "Contact EGS INDIA | 24/7 AC Helpline & Regional Hubs",
+      description:
+        "Contact EGS INDIA (Expert Goods & Services) at +91 98956 88833 or info@egsindia.in. Regional dispatch offices in Kollam, Trivandrum, Kochi, Thrissur, Chennai & Bangalore.",
+      path: "/contact",
+      keywords:
+        "Contact EGS INDIA, EGS INDIA phone number, EGS AC service helpline, EGS Kollam office",
+    }),
   component: ContactPage,
 });
 

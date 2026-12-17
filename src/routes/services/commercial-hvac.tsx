@@ -1,23 +1,17 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ServiceLandingTemplate } from "@/components/ServiceLandingTemplate";
+import { buildSeoHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/services/commercial-hvac")({
-  head: () => ({
-    meta: [
-      { title: "Commercial HVAC, VRV & VRF Solutions | EGS INDIA" },
-      {
-        name: "description",
-        content:
-          "Enterprise HVAC contractor in Kerala & Chennai. Engineering, installation, maintenance & AMC for VRV/VRF systems, ductable split ACs, chillers, and server rooms.",
-      },
-      { property: "og:title", content: "Commercial HVAC, VRV & VRF Solutions | EGS INDIA" },
-      {
-        property: "og:description",
-        content:
-          "B2B HVAC solutions for offices, hospitals, retail, and hotels with guaranteed 2-hour SLA response.",
-      },
-    ],
-  }),
+  head: () =>
+    buildSeoHead({
+      title: "Commercial HVAC, VRV & VRF Solutions | EGS INDIA",
+      description:
+        "Enterprise HVAC contractor in Kerala & Chennai. Engineering, installation, maintenance & AMC for VRV/VRF systems, ductable split ACs, chillers, and server rooms.",
+      path: "/services/commercial-hvac",
+      keywords:
+        "Commercial HVAC Kerala, VRV VRF contractor, chiller maintenance Kerala, EGS INDIA commercial HVAC",
+    }),
   component: CommercialHVACPage,
 });
 

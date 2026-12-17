@@ -26,8 +26,18 @@ import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 import { EGS_CALL_NUMBER, EGS_WHATSAPP_NUMBER } from "@/lib/store";
+import { buildSeoHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/about")({
+  head: () =>
+    buildSeoHead({
+      title: "About EGS INDIA (Expert Goods & Services) | HVAC Engineering Since 2015",
+      description:
+        "Learn about EGS INDIA — founded in 2015 in Kollam, Kerala. 80+ certified HVAC technicians, 30,000+ happy customers, and enterprise MEP/VRV solutions across South India.",
+      path: "/about",
+      keywords:
+        "About EGS INDIA, Expert Goods and Services Kollam, EGS HVAC leadership, AC service company Kerala",
+    }),
   component: AboutPage,
 });
 

@@ -1,23 +1,17 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ServiceLandingTemplate } from "@/components/ServiceLandingTemplate";
+import { buildSeoHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/services/ac-repair")({
-  head: () => ({
-    meta: [
-      { title: "Same-Day AC Repair & Gas Refill | EGS INDIA" },
-      {
-        name: "description",
-        content:
-          "Fast AC repair near you: not cooling, water leakage, gas leak detection, PCB board fix, and compressor replacement. 90-min express arrival.",
-      },
-      { property: "og:title", content: "Same-Day AC Repair & Gas Refill | EGS INDIA" },
-      {
-        property: "og:description",
-        content:
-          "Emergency AC repair services across Kerala and Chennai. Fixed diagnostic charge, 100% genuine spares.",
-      },
-    ],
-  }),
+  head: () =>
+    buildSeoHead({
+      title: "Same-Day AC Repair & Gas Refill | EGS INDIA",
+      description:
+        "Fast AC repair near you: not cooling, water leakage, gas leak detection, PCB board fix, and compressor replacement. 90-min express arrival across Kerala & Chennai.",
+      path: "/services/ac-repair",
+      keywords:
+        "AC repair Kerala, AC gas refill, AC water leakage fix, EGS INDIA AC repair, AC mechanic near me",
+    }),
   component: ACRepairPage,
 });
 

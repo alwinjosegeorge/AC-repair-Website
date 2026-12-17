@@ -1,23 +1,17 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ServiceLandingTemplate } from "@/components/ServiceLandingTemplate";
+import { buildSeoHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/services/ac-installation")({
-  head: () => ({
-    meta: [
-      { title: "AC Installation, Uninstallation & Relocation | EGS INDIA" },
-      {
-        name: "description",
-        content:
-          "Professional split AC installation, copper piping, core drilling, vacuuming, and safe AC relocation in Kerala & Chennai. 60-day workmanship warranty.",
-      },
-      { property: "og:title", content: "AC Installation & Relocation | EGS INDIA" },
-      {
-        property: "og:description",
-        content:
-          "Zero gas loss during dismantling. Certified bracket mounting and nitrogen leak-tested installation.",
-      },
-    ],
-  }),
+  head: () =>
+    buildSeoHead({
+      title: "AC Installation, Uninstallation & Relocation | EGS INDIA",
+      description:
+        "Professional split AC installation, copper piping, core drilling, vacuuming, and safe AC relocation in Kerala & Chennai. 60-day workmanship warranty.",
+      path: "/services/ac-installation",
+      keywords:
+        "AC installation Kerala, split AC uninstallation, AC shifting relocation, EGS INDIA installation",
+    }),
   component: ACInstallationPage,
 });
 

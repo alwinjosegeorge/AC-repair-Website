@@ -1,23 +1,17 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ServiceLandingTemplate } from "@/components/ServiceLandingTemplate";
+import { buildSeoHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/services/ac-amc")({
-  head: () => ({
-    meta: [
-      { title: "AC AMC Annual Maintenance Contracts | EGS INDIA" },
-      {
-        name: "description",
-        content:
-          "Save up to 40% on AC repair & electricity bills with EGS Annual Maintenance Contracts (AMC). Unlimited breakdown calls, 4 wet jet services, and priority technician dispatch.",
-      },
-      { property: "og:title", content: "AC AMC Annual Maintenance Contracts | EGS INDIA" },
-      {
-        property: "og:description",
-        content:
-          "Residential & commercial AC AMC plans across Kerala & Chennai. Protect your cooling year-round.",
-      },
-    ],
-  }),
+  head: () =>
+    buildSeoHead({
+      title: "AC AMC Annual Maintenance Contracts | EGS INDIA",
+      description:
+        "Save up to 40% on AC repair & electricity bills with EGS INDIA Annual Maintenance Contracts (AMC). Unlimited breakdown calls, 4 wet jet services, and priority technician dispatch.",
+      path: "/services/ac-amc",
+      keywords:
+        "AC AMC Kerala, Annual Maintenance Contract AC, EGS INDIA AMC, commercial AC AMC",
+    }),
   component: ACAMCPage,
 });
 

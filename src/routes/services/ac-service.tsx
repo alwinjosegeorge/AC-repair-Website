@@ -1,23 +1,17 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ServiceLandingTemplate } from "@/components/ServiceLandingTemplate";
+import { buildSeoHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/services/ac-service")({
-  head: () => ({
-    meta: [
-      { title: "Expert AC Jet Service & Deep Cleaning | EGS INDIA" },
-      {
-        name: "description",
-        content:
-          "High-pressure jet pump AC cleaning, chemical foam wash, coil sanitization & filter disinfection in Kerala & Chennai. 90-min arrival, 30-day warranty.",
-      },
-      { property: "og:title", content: "Expert AC Jet Service & Deep Cleaning | EGS INDIA" },
-      {
-        property: "og:description",
-        content:
-          "Book high-pressure power jet AC cleaning. Fix weak airflow, foul smell, and cut electricity bills.",
-      },
-    ],
-  }),
+  head: () =>
+    buildSeoHead({
+      title: "Expert AC Jet Service & Deep Cleaning | EGS INDIA",
+      description:
+        "High-pressure jet pump AC cleaning, chemical foam wash, coil sanitization & filter disinfection in Kerala & Chennai. 90-min arrival, 30-day warranty.",
+      path: "/services/ac-service",
+      keywords:
+        "AC deep jet service, AC cleaning Kerala, EGS INDIA AC service, AC foam wash Kochi Kollam",
+    }),
   component: ACServicePage,
 });
 

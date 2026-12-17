@@ -48,41 +48,18 @@ import cta1 from "@/assets/cta-1.jpg";
 import cta2 from "@/assets/cta-2.jpg";
 import blog1 from "@/assets/blog-1.jpg";
 import blog2 from "@/assets/blog-2.jpg";
+import { buildSeoHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/")({
-  head: () => ({
-    meta: [
-      { title: "EGS INDIA | Expert AC Service & HVAC Solutions" },
-      {
-        name: "description",
-        content:
-          "EGS INDIA - Expert Air Conditioner Service & HVAC Solutions in India.",
-      },
-      { property: "og:site_name", content: "EGS INDIA - Expert Goods & Services" },
-      { property: "og:title", content: "EGS INDIA | Expert AC Service & HVAC Solutions" },
-      {
-        property: "og:description",
-        content:
-          "EGS INDIA - Expert Air Conditioner Service & HVAC Solutions in India.",
-      },
-      { property: "og:type", content: "website" },
-      { property: "og:url", content: "https://www.egsindia.in" },
-      { property: "og:image", content: "https://www.egsindia.in/og-image.png" },
-      { property: "og:image:secure_url", content: "https://www.egsindia.in/og-image.png" },
-      { property: "og:image:type", content: "image/png" },
-      { property: "og:image:width", content: "1200" },
-      { property: "og:image:height", content: "630" },
-      { property: "og:image:alt", content: "EGS INDIA - HVAC Engineering & Doorstep AC Solutions" },
-      { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: "EGS INDIA | Expert AC Service & HVAC Solutions" },
-      {
-        name: "twitter:description",
-        content:
-          "EGS INDIA - Expert Air Conditioner Service & HVAC Solutions in India.",
-      },
-      { name: "twitter:image", content: "https://www.egsindia.in/og-image.png" },
-    ],
-  }),
+  head: () =>
+    buildSeoHead({
+      title: "EGS INDIA — Expert AC Service, Repair & Commercial HVAC Solutions | Kerala & South India",
+      description:
+        "Book EGS INDIA (Expert Goods & Services) for 90-minute AC deep jet service, repair, gas refill, installation, AMC & commercial VRV/VRF HVAC across Kollam, Kochi, Trivandrum, Thrissur, Chennai & Bangalore.",
+      path: "/",
+      keywords:
+        "EGS INDIA, EGS India, Expert Goods & Services, egsindia.in, AC service near me, AC repair Kerala, AC service Kochi, AC service Kollam, AC service Trivandrum, commercial HVAC Kerala",
+    }),
   component: Index,
 });
 

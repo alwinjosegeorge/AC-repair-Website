@@ -20,6 +20,7 @@ import {
   pushDataLayer,
 } from "../lib/tracking";
 import { pingDatabaseKeepAlive } from "../lib/db";
+import { ORGANIZATION_JSON_LD } from "../lib/seo";
 
 function NotFoundComponent() {
   return (
@@ -83,24 +84,39 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "EGS INDIA | Expert AC Service & HVAC Solutions" },
+      { title: "EGS INDIA | Expert Goods & Services — AC Service & HVAC Solutions" },
       {
         name: "description",
         content:
-          "EGS INDIA - Expert Air Conditioner Service, Repair, Installation, AMC & Commercial HVAC Solutions in India.",
+          "EGS INDIA (Expert Goods & Services) — Certified AC service, repair, installation, AMC & commercial VRV/VRF HVAC solutions across Kerala, Chennai & South India. 90-min arrival & 30-day warranty.",
       },
-      { name: "author", content: "EGS INDIA" },
+      {
+        name: "keywords",
+        content:
+          "EGS INDIA, EGS India, Expert Goods and Services, egsindia.in, AC service Kerala, AC repair Kochi, AC repair Kollam, AC service Trivandrum, AC deep jet cleaning, HVAC solutions South India",
+      },
+      { name: "author", content: "EGS INDIA — Expert Goods & Services" },
+      {
+        name: "robots",
+        content: "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1",
+      },
+      { name: "geo.region", content: "IN-KL" },
+      { name: "geo.placename", content: "Kollam, Kochi, Thiruvananthapuram, Kerala" },
       // Google Search Console Site Verification Meta Tag
       {
         name: "google-site-verification",
         content: DEFAULT_TRACKING_CONFIG.gscVerification,
       },
-      { property: "og:site_name", content: "EGS INDIA - Expert Goods & Services" },
-      { property: "og:title", content: "EGS INDIA | Expert AC Service & HVAC Solutions" },
+      { property: "og:site_name", content: "EGS INDIA — Expert Goods & Services" },
+      { property: "og:locale", content: "en_IN" },
+      {
+        property: "og:title",
+        content: "EGS INDIA | Expert Goods & Services — AC Service & HVAC Solutions",
+      },
       {
         property: "og:description",
         content:
-          "EGS INDIA - Expert Air Conditioner Service, Repair, Installation, AMC & Commercial HVAC Solutions in India.",
+          "EGS INDIA (Expert Goods & Services) — Certified AC service, repair, installation, AMC & commercial HVAC solutions across Kerala & South India.",
       },
       { property: "og:type", content: "website" },
       { property: "og:url", content: "https://www.egsindia.in" },
@@ -111,11 +127,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:image:height", content: "630" },
       { property: "og:image:alt", content: "EGS INDIA - HVAC Engineering & Doorstep AC Solutions" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: "EGS INDIA | Expert AC Service & HVAC Solutions" },
+      {
+        name: "twitter:title",
+        content: "EGS INDIA | Expert Goods & Services — AC Service & HVAC Solutions",
+      },
       {
         name: "twitter:description",
         content:
-          "EGS INDIA - Expert Air Conditioner Service, Repair, Installation, AMC & Commercial HVAC Solutions in India.",
+          "EGS INDIA (Expert Goods & Services) — Certified AC service, repair, installation, AMC & commercial HVAC solutions across Kerala & South India.",
       },
       { name: "twitter:image", content: "https://www.egsindia.in/og-image.png" },
     ],
@@ -153,6 +172,14 @@ function RootShell({ children }: { children: ReactNode }) {
     <html lang="en">
       <head>
         <HeadContent />
+
+        {/* Structured Data (JSON-LD) for Google Search Knowledge Graph & Local SEO */}
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(ORGANIZATION_JSON_LD),
+          }}
+        />
 
         {/* 1. Google Tag Manager - Pre-init dataLayer */}
         <script

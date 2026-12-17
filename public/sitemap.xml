@@ -6,7 +6,7 @@
   <!-- Home Page -->
   <url>
     <loc>https://www.egsindia.in/</loc>
-    <lastmod>2026-10-25</lastmod>
+    <lastmod>2026-12-17</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
@@ -14,31 +14,31 @@
   <!-- Service Landing Pages (Google & Meta Ads High Intent) -->
   <url>
     <loc>https://www.egsindia.in/services/ac-service</loc>
-    <lastmod>2026-10-25</lastmod>
+    <lastmod>2026-12-17</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://www.egsindia.in/services/ac-repair</loc>
-    <lastmod>2026-10-25</lastmod>
+    <lastmod>2026-12-17</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://www.egsindia.in/services/ac-installation</loc>
-    <lastmod>2026-10-25</lastmod>
+    <lastmod>2026-12-17</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://www.egsindia.in/services/ac-amc</loc>
-    <lastmod>2026-10-25</lastmod>
+    <lastmod>2026-12-17</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://www.egsindia.in/services/commercial-hvac</loc>
-    <lastmod>2026-10-25</lastmod>
+    <lastmod>2026-12-17</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
@@ -46,7 +46,7 @@
   <!-- Booking & Lead Flow -->
   <url>
     <loc>https://www.egsindia.in/book</loc>
-    <lastmod>2026-10-25</lastmod>
+    <lastmod>2026-12-17</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.95</priority>
   </url>
@@ -54,7 +54,7 @@
   <!-- Service Areas (Local SEO Hubs) -->
   <url>
     <loc>https://www.egsindia.in/service-areas</loc>
-    <lastmod>2026-10-25</lastmod>
+    <lastmod>2026-12-17</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
   </url>
@@ -62,19 +62,19 @@
   <!-- Company & Contact -->
   <url>
     <loc>https://www.egsindia.in/about</loc>
-    <lastmod>2026-10-25</lastmod>
+    <lastmod>2026-12-17</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://www.egsindia.in/contact</loc>
-    <lastmod>2026-10-25</lastmod>
+    <lastmod>2026-12-17</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.75</priority>
   </url>
   <url>
     <loc>https://www.egsindia.in/projects</loc>
-    <lastmod>2026-10-25</lastmod>
+    <lastmod>2026-12-17</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>

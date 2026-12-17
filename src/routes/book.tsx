@@ -6,19 +6,18 @@ import { ShieldCheck, Clock, Phone, CheckCircle2 } from "lucide-react";
 import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 import { EGS_CALL_NUMBER, EGS_WHATSAPP_NUMBER } from "@/lib/store";
 import { trackCallClick, trackWhatsAppClick } from "@/lib/tracking";
+import { buildSeoHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/book")({
-  head: () => ({
-    meta: [
-      { title: "Book AC Service & Repair Online in 60 Seconds | EGS INDIA" },
-      {
-        name: "description",
-        content:
-          "Fast online AC service booking across Kerala & Chennai. Select your service, AC brand, date and preferred slot. Instant WhatsApp confirmation.",
-      },
-      { property: "og:title", content: "Book AC Service Online | EGS INDIA" },
-    ],
-  }),
+  head: () =>
+    buildSeoHead({
+      title: "Book AC Service & Repair Online in 60 Seconds | EGS INDIA",
+      description:
+        "Fast online AC service booking across Kerala, Chennai & Bangalore. Select your service, AC brand, date and preferred 90-minute arrival slot with instant WhatsApp confirmation.",
+      path: "/book",
+      keywords:
+        "Book AC service online, EGS INDIA booking, AC repair online Kerala, AC jet cleaning booking",
+    }),
   component: BookingPage,
 });
 

@@ -4,8 +4,18 @@ import { Settings, ChevronRight, Wrench, ShieldCheck, Flame, Fan } from "lucide-
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { ClientsShowcase } from "@/components/ClientsShowcase";
+import { buildSeoHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/projects")({
+  head: () =>
+    buildSeoHead({
+      title: "Commercial HVAC & MEP Projects Portfolio | EGS INDIA",
+      description:
+        "Explore EGS INDIA's institutional HVAC, VRV/VRF, chiller plant, and MEP engineering projects for hospitals, IT parks, malls, and enterprises across South India.",
+      path: "/projects",
+      keywords:
+        "EGS INDIA projects, commercial HVAC contractors Kerala, VRV VRF installation Kerala, MEP projects Kollam Kochi",
+    }),
   component: ProjectsPage,
 });
 
