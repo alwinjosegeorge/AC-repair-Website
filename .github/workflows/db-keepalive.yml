@@ -19,11 +19,19 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
 
       - name: Run Neon Keep-Alive Ping
         run: |
-          npm install @neondatabase/serverless
-          node scripts/keepalive.mjs
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::warning::DATABASE_URL secret is not set in GitHub Repository Secrets. Skipping keep-alive ping."
+            exit 0
+          fi
+          mkdir -p /tmp/neon-ping
+          cp scripts/keepalive.mjs /tmp/neon-ping/keepalive.mjs
+          cd /tmp/neon-ping
+          npm init -y > /dev/null 2>&1
+          npm install --no-audit --no-fund @neondatabase/serverless
+          node keepalive.mjs
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
