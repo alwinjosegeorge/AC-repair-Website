@@ -1,6 +1,44 @@
 export const SITE_URL = "https://www.egsindia.in";
 export const DEFAULT_OG_IMAGE = `${SITE_URL}/og-image.png`;
 
+export const LOCAL_SEO_KEYWORDS = [
+  "EGS INDIA",
+  "EGS India",
+  "Expert Goods and Services",
+  "egsindia.in",
+  "kochi ac repairing",
+  "kochi ac repair",
+  "ac repair kochi",
+  "ac service kochi",
+  "ac mechanic kochi",
+  "ac repairing ernakulam",
+  "ac service ernakulam",
+  "kollam ac repairing",
+  "ac repair kollam",
+  "ac service kollam",
+  "trivandrum ac repairing",
+  "ac repair trivandrum",
+  "ac service thiruvananthapuram",
+  "thrissur ac repairing",
+  "ac repair thrissur",
+  "kottayam ac repair",
+  "alappuzha ac repair",
+  "kozhikode ac repair",
+  "calicut ac service",
+  "kerala ac repair",
+  "ac service near me",
+  "ac repair near me",
+  "split ac repair kochi",
+  "inverter ac repair kerala",
+  "ac gas filling kochi",
+  "ac jet cleaning kochi",
+  "ac water leakage repair",
+  "ac installation kochi",
+  "commercial hvac kerala",
+  "chennai ac repair",
+  "bangalore ac repair",
+].join(", ");
+
 export interface SeoConfig {
   title: string;
   description: string;

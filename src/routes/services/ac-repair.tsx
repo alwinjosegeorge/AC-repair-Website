@@ -5,12 +5,12 @@ import { buildSeoHead } from "@/lib/seo";
 export const Route = createFileRoute("/services/ac-repair")({
   head: () =>
     buildSeoHead({
-      title: "Same-Day AC Repair & Gas Refill | EGS INDIA",
+      title: "Kochi AC Repairing & Same-Day AC Repair, Gas Refill | EGS INDIA",
       description:
-        "Fast AC repair near you: not cooling, water leakage, gas leak detection, PCB board fix, and compressor replacement. 90-min express arrival across Kerala & Chennai.",
+        "Fast Kochi AC repairing & Kerala AC repair near you: not cooling, water leakage, gas leak detection, PCB board fix, and compressor replacement. 90-min arrival in Kochi, Kollam, Trivandrum, Thrissur & Chennai.",
       path: "/services/ac-repair",
       keywords:
-        "AC repair Kerala, AC gas refill, AC water leakage fix, EGS INDIA AC repair, AC mechanic near me",
+        "kochi ac repairing, ac repair kochi, ac repairing ernakulam, ac mechanic kochi, kollam ac repairing, trivandrum ac repairing, thrissur ac repairing, ac gas refill kochi, ac water leakage fix, EGS INDIA AC repair",
     }),
   component: ACRepairPage,
 });

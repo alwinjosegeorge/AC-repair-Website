@@ -20,7 +20,7 @@ import {
   pushDataLayer,
 } from "../lib/tracking";
 import { pingDatabaseKeepAlive } from "../lib/db";
-import { ORGANIZATION_JSON_LD } from "../lib/seo";
+import { ORGANIZATION_JSON_LD, LOCAL_SEO_KEYWORDS } from "../lib/seo";
 
 function NotFoundComponent() {
   return (
@@ -92,8 +92,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       {
         name: "keywords",
-        content:
-          "EGS INDIA, EGS India, Expert Goods and Services, egsindia.in, AC service Kerala, AC repair Kochi, AC repair Kollam, AC service Trivandrum, AC deep jet cleaning, HVAC solutions South India",
+        content: LOCAL_SEO_KEYWORDS,
       },
       { name: "author", content: "EGS INDIA — Expert Goods & Services" },
       {

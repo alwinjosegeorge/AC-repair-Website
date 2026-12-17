@@ -22,12 +22,12 @@ import { buildSeoHead } from "@/lib/seo";
 export const Route = createFileRoute("/service-areas")({
   head: () =>
     buildSeoHead({
-      title: "Service Areas & Regional Hubs in Kerala, Chennai & Bangalore | EGS INDIA",
+      title: "Kochi AC Repairing & Kerala AC Service Hubs (Kollam, Trivandrum, Thrissur) | EGS INDIA",
       description:
-        "EGS INDIA provides fast 90-minute AC repair, deep jet service, installation and AMC across Kollam, Thiruvananthapuram, Ernakulam (Kochi), Thrissur, Alappuzha, Kottayam, Kozhikode, Chennai & Bangalore.",
+        "EGS INDIA provides fast 90-minute Kochi AC repairing, AC deep jet service, installation and AMC across Ernakulam, Kollam, Thiruvananthapuram, Thrissur, Alappuzha, Kottayam, Kozhikode, Chennai & Bangalore.",
       path: "/service-areas",
       keywords:
-        "EGS INDIA service areas, AC repair Kollam, AC service Kochi Ernakulam, AC service Trivandrum, AC repair Thrissur, AC service Chennai",
+        "kochi ac repairing, ac repair kochi, ac service ernakulam, kollam ac repairing, ac service kollam, trivandrum ac repairing, ac service trivandrum, thrissur ac repairing, kottayam ac repair, calicut ac service, EGS INDIA service areas",
     }),
   component: ServiceAreasPage,
 });

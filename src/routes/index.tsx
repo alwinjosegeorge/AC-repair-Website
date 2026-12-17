@@ -48,17 +48,16 @@ import cta1 from "@/assets/cta-1.jpg";
 import cta2 from "@/assets/cta-2.jpg";
 import blog1 from "@/assets/blog-1.jpg";
 import blog2 from "@/assets/blog-2.jpg";
-import { buildSeoHead } from "@/lib/seo";
+import { buildSeoHead, LOCAL_SEO_KEYWORDS } from "@/lib/seo";
 
 export const Route = createFileRoute("/")({
   head: () =>
     buildSeoHead({
-      title: "EGS INDIA — Expert AC Service, Repair & Commercial HVAC Solutions | Kerala & South India",
+      title: "EGS INDIA — Kochi AC Repairing, Kerala AC Service & Commercial HVAC Solutions",
       description:
-        "Book EGS INDIA (Expert Goods & Services) for 90-minute AC deep jet service, repair, gas refill, installation, AMC & commercial VRV/VRF HVAC across Kollam, Kochi, Trivandrum, Thrissur, Chennai & Bangalore.",
+        "Book EGS INDIA (Expert Goods & Services) for 90-minute Kochi AC repairing, AC deep jet service, gas refill, installation & AMC across Ernakulam, Kollam, Trivandrum, Thrissur, Kottayam, Kozhikode, Chennai & Bangalore.",
       path: "/",
-      keywords:
-        "EGS INDIA, EGS India, Expert Goods & Services, egsindia.in, AC service near me, AC repair Kerala, AC service Kochi, AC service Kollam, AC service Trivandrum, commercial HVAC Kerala",
+      keywords: LOCAL_SEO_KEYWORDS,
     }),
   component: Index,
 });
