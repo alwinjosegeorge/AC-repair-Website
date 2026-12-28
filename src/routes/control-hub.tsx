@@ -2181,19 +2181,6 @@ export function AdminDashboard({ onLock }: { onLock?: () => void } = {}) {
                   <span className="rounded-lg bg-brand-soft px-2.5 py-1 font-black text-brand">
                     LTV: ₹{customersList.reduce((acc, c) => acc + (c.totalSpend || 0), 0).toLocaleString("en-IN")}
                   </span>
-                  {selectedCustomerIds.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setBroadcastMode("selected");
-                        setActiveSection("broadcast");
-                      }}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#25D366] hover:bg-[#20ba59] px-3 py-1.5 font-black text-white shadow-sm cursor-pointer transition-all"
-                    >
-                      <Megaphone className="size-3.5" />
-                      <span>Message Selected ({selectedCustomerIds.length})</span>
-                    </button>
-                  )}
                   <button
                     type="button"
                     onClick={() => {
@@ -2214,24 +2201,6 @@ export function AdminDashboard({ onLock }: { onLock?: () => void } = {}) {
                   <table className="w-full text-left text-xs text-foreground">
                     <thead className="border-b border-border bg-surface text-[11px] font-black uppercase tracking-wider text-muted-foreground">
                       <tr>
-                        <th className="px-3 py-3 w-10">
-                          <input
-                            type="checkbox"
-                            aria-label="Select all customers"
-                            checked={
-                              customersList.length > 0 &&
-                              customersList.every((c) => selectedCustomerIds.includes(c.id))
-                            }
-                            onChange={(e) => {
-                              if (e.target.checked) {
-                                setSelectedCustomerIds(customersList.map((c) => c.id));
-                              } else {
-                                setSelectedCustomerIds([]);
-                              }
-                            }}
-                            className="size-4 rounded border-border accent-brand cursor-pointer"
-                          />
-                        </th>
                         <th className="px-4 py-3">1. Customer ID</th>
                         <th className="px-4 py-3">2. Name &amp; Email</th>
                         <th className="px-4 py-3">3. Mobile &amp; WhatsApp</th>
@@ -2246,39 +2215,18 @@ export function AdminDashboard({ onLock }: { onLock?: () => void } = {}) {
                     <tbody className="divide-y divide-border/60">
                       {customersList.length === 0 ? (
                         <tr>
-                          <td colSpan={10} className="px-4 py-8 text-center text-muted-foreground">
+                          <td colSpan={9} className="px-4 py-8 text-center text-muted-foreground">
                             No customers found matching this filter criteria.
                           </td>
                         </tr>
                       ) : (
                         customersList.map((c) => {
-                          const isSelected = selectedCustomerIds.includes(c.id);
-
                           return (
                             <tr
                               key={c.id}
-                              className={`hover:bg-surface/50 transition-colors cursor-pointer group ${
-                                isSelected ? "bg-brand/5" : ""
-                              }`}
+                              className="hover:bg-surface/50 transition-colors cursor-pointer group"
                               onClick={() => setSelectedCustomer(c)}
                             >
-                              <td className="px-3 py-3.5" onClick={(e) => e.stopPropagation()}>
-                                <input
-                                  type="checkbox"
-                                  aria-label={`Select ${c.name}`}
-                                  checked={isSelected}
-                                  onChange={(e) => {
-                                    if (e.target.checked) {
-                                      setSelectedCustomerIds((prev) => [...prev, c.id]);
-                                    } else {
-                                      setSelectedCustomerIds((prev) =>
-                                        prev.filter((id) => id !== c.id)
-                                      );
-                                    }
-                                  }}
-                                  className="size-4 rounded border-border accent-brand cursor-pointer"
-                                />
-                              </td>
                               {/* 1. Customer ID */}
                               <td className="px-4 py-3.5 font-mono text-xs font-black text-brand whitespace-nowrap">
                                 <span className="rounded-md bg-brand-soft px-2 py-0.5 border border-brand/20">
