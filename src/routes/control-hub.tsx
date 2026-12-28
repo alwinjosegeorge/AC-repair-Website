@@ -1406,23 +1406,6 @@ export function AdminDashboard({ onLock }: { onLock?: () => void } = {}) {
                   </span>
                 </button>
 
-                {/* 9. Technicians */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveSection("technicians");
-                    setMobileSidebarOpen(false);
-                  }}
-                  className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-bold transition-all ${
-                    activeSection === "technicians"
-                      ? "bg-brand text-brand-foreground shadow-md"
-                      : "text-foreground hover:bg-surface"
-                  }`}
-                >
-                  <HardHat className="size-4" />
-                  <span>Technicians</span>
-                </button>
-
                 {/* 10. Service Areas */}
                 <button
                   type="button"
@@ -6234,27 +6217,27 @@ export function AdminDashboard({ onLock }: { onLock?: () => void } = {}) {
             )}
           </button>
 
-          {/* TAB 3: TECHNICIANS */}
+          {/* TAB 3: BROADCAST */}
           <button
             type="button"
             onClick={() => {
-              setActiveSection("technicians");
+              setActiveSection("broadcast");
               setMobileOperationsSheetOpen(false);
             }}
             className={`relative flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl transition-all active:scale-95 cursor-pointer ${
-              activeSection === "technicians"
-                ? "text-brand font-black"
+              activeSection === "broadcast"
+                ? "text-[#25D366] font-black"
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
             <div className="relative">
-              <HardHat className={`size-5 transition-transform ${activeSection === "technicians" ? "scale-110" : ""}`} />
+              <Megaphone className={`size-5 transition-transform ${activeSection === "broadcast" ? "scale-110" : ""}`} />
             </div>
             <span className="text-[10px] font-bold tracking-tight mt-1 leading-none">
-              Technicians
+              Broadcast
             </span>
-            {activeSection === "technicians" && (
-              <span className="absolute -bottom-1 size-1 rounded-full bg-brand" />
+            {activeSection === "broadcast" && (
+              <span className="absolute -bottom-1 size-1 rounded-full bg-[#25D366]" />
             )}
           </button>
 
@@ -6351,33 +6334,6 @@ export function AdminDashboard({ onLock }: { onLock?: () => void } = {}) {
                   </div>
                   <ChevronRight className="size-4 text-muted-foreground" />
                 </button>
-                {/* Field Technicians */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveSection("technicians");
-                    setMobileOperationsSheetOpen(false);
-                  }}
-                  className={`flex items-center justify-between p-3 rounded-2xl border transition-all text-left cursor-pointer ${
-                    activeSection === "technicians"
-                      ? "border-brand bg-brand/10 text-brand font-bold"
-                      : "border-border bg-surface/50 text-foreground hover:bg-surface"
-                  }`}
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="flex size-9 items-center justify-center rounded-xl bg-amber-500/10 text-amber-500">
-                      <HardHat className="size-5" />
-                    </div>
-                    <div>
-                      <span className="text-xs font-black block">Field Technicians Roster</span>
-                      <span className="text-[11px] text-muted-foreground block">
-                        {technicians.length} Technicians • Live job assignments
-                      </span>
-                    </div>
-                  </div>
-                  <ChevronRight className="size-4 text-muted-foreground" />
-                </button>
-
                 {/* Regional Hubs & Service Areas */}
                 <button
                   type="button"
