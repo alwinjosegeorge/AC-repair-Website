@@ -1697,7 +1697,7 @@ export function AdminDashboard({ onLock }: { onLock?: () => void } = {}) {
                           key={b.id}
                           className={`transition-colors cursor-pointer ${
                             isUnread
-                              ? "bg-brand text-white hover:bg-brand/95"
+                              ? "bg-sky-500 text-white hover:bg-sky-500/90"
                               : "bg-card hover:bg-surface/60 opacity-75"
                           }`}
                           onClick={() => setSelectedBooking(b)}
@@ -1746,8 +1746,8 @@ export function AdminDashboard({ onLock }: { onLock?: () => void } = {}) {
                           </td>
                           <td className="px-4 py-3.5">
                             {isUnread ? (
-                              <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-0.5 text-[11px] font-black text-brand shadow-xs">
-                                <span className="size-1.5 rounded-full bg-brand animate-pulse" />
+                              <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-0.5 text-[11px] font-black text-sky-600 shadow-xs">
+                                <span className="size-1.5 rounded-full bg-sky-500 animate-pulse" />
                                 NEW
                               </span>
                             ) : (
@@ -1763,7 +1763,7 @@ export function AdminDashboard({ onLock }: { onLock?: () => void } = {}) {
                               <button
                                 type="button"
                                 onClick={() => handleStatusChange(b.id, "CONTACTED")}
-                                className="inline-flex items-center gap-1.5 rounded-lg bg-white hover:bg-white/90 px-3 py-1.5 text-[11px] font-black text-brand shadow-sm cursor-pointer transition-all active:scale-95"
+                                className="inline-flex items-center gap-1.5 rounded-lg bg-white hover:bg-white/90 px-3 py-1.5 text-[11px] font-black text-sky-600 shadow-sm cursor-pointer transition-all active:scale-95"
                                 title="Mark this order as Read"
                               >
                                 <Check className="size-3.5" />
