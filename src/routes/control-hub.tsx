@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   Booking,
@@ -104,6 +104,10 @@ import {
   Delete,
   FileSpreadsheet,
   Globe,
+  ImagePlus,
+  Trash2,
+  Megaphone,
+  Square,
 } from "lucide-react";
 import { exportBookingsToCSV, exportBookingsToPDF, exportTaxInvoiceToPDF } from "@/lib/export";
 import {
@@ -425,6 +429,7 @@ export type AdminSection =
   | "amc-leads"
   | "quotation-requests"
   | "customers"
+  | "broadcast"
   | "technicians"
   | "service-areas"
   | "reports"
@@ -517,6 +522,113 @@ export function AdminDashboard({ onLock }: { onLock?: () => void } = {}) {
     type: "contract" | "quotation";
   } | null>(null);
   const [amcActionToast, setAmcActionToast] = useState<string | null>(null);
+
+  // Bulk & Individual WhatsApp Broadcast State
+  const [selectedCustomerIds, setSelectedCustomerIds] = useState<string[]>([]);
+  const [broadcastMode, setBroadcastMode] = useState<"all" | "selected" | "individual">("all");
+  const [broadcastIndividualId, setBroadcastIndividualId] = useState<string>("");
+  const [broadcastCityFilter, setBroadcastCityFilter] = useState<string>("all");
+  const [broadcastMessage, setBroadcastMessage] = useState<string>(
+    "Hello {name}! ❄️ Greetings from *EGS INDIA (Expert Goods & Services)*.\n\nKeep your AC running cool & energy-efficient! Book our Deep Power Jet Service or Repair with 90-minute doorstep arrival & 30-day warranty.\n\n📞 Call/WhatsApp: +91 98956 88833\n🌐 Book Online: https://www.egsindia.in"
+  );
+  const [broadcastImageDataUrl, setBroadcastImageDataUrl] = useState<string | null>(null);
+  const [broadcastImageUrl, setBroadcastImageUrl] = useState<string>("");
+  const [broadcastSentIds, setBroadcastSentIds] = useState<Record<string, boolean>>({});
+  const [broadcastToast, setBroadcastToast] = useState<string | null>(null);
+  const [isAutoBroadcasting, setIsAutoBroadcasting] = useState<boolean>(false);
+  const autoBroadcastTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const broadcastRecipients = useMemo(() => {
+    let base = customers;
+    if (broadcastMode === "selected") {
+      base = customers.filter((c) => selectedCustomerIds.includes(c.id));
+    } else if (broadcastMode === "individual") {
+      const found = customers.find((c) => c.id === broadcastIndividualId) || customers[0];
+      base = found ? [found] : [];
+    } else if (broadcastCityFilter !== "all") {
+      base = customers.filter((c) =>
+        (c.location || "").toLowerCase().includes(broadcastCityFilter.toLowerCase())
+      );
+    }
+    return base.filter((c) => (c.whatsapp || c.mobile || "").replace(/\D/g, "").length >= 10);
+  }, [customers, broadcastMode, selectedCustomerIds, broadcastIndividualId, broadcastCityFilter]);
+
+  const formatBroadcastPhone = (raw: string) => {
+    const digits = raw.replace(/\D/g, "");
+    if (digits.length === 10) return `91${digits}`;
+    return digits;
+  };
+
+  const buildPersonalizedMessage = (customer: Customer) => {
+    let text = broadcastMessage
+      .replace(/\{name\}/gi, customer.name || "Customer")
+      .replace(/\{city\}/gi, customer.location || "your city");
+    if (broadcastImageUrl.trim()) {
+      text += `\n\n🖼️ ${broadcastImageUrl.trim()}`;
+    }
+    return text;
+  };
+
+  const copyBroadcastImageToClipboard = async (): Promise<boolean> => {
+    if (!broadcastImageDataUrl || typeof window === "undefined") return false;
+    try {
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      await new Promise<void>((resolve, reject) => {
+        img.onload = () => resolve();
+        img.onerror = () => reject(new Error("Image load failed"));
+        img.src = broadcastImageDataUrl;
+      });
+      const canvas = document.createElement("canvas");
+      canvas.width = img.width;
+      canvas.height = img.height;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return false;
+      ctx.drawImage(img, 0, 0);
+      const blob = await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob(resolve, "image/png")
+      );
+      if (blob && navigator.clipboard && typeof ClipboardItem !== "undefined") {
+        await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+        return true;
+      }
+    } catch {
+      return false;
+    }
+    return false;
+  };
+
+  const sendBroadcastToCustomer = async (customer: Customer) => {
+    const phone = formatBroadcastPhone(customer.whatsapp || customer.mobile);
+    if (!phone) return;
+    const text = buildPersonalizedMessage(customer);
+    const copiedImg = await copyBroadcastImageToClipboard();
+    const url = `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
+    window.open(url, "_blank", "noopener,noreferrer");
+    setBroadcastSentIds((prev) => ({ ...prev, [customer.id]: true }));
+    setBroadcastToast(
+      copiedImg
+        ? `Opened WhatsApp for ${customer.name} & copied attached image (press Ctrl+V in WhatsApp to paste image!)`
+        : `Opened WhatsApp message for ${customer.name}`
+    );
+    setTimeout(() => setBroadcastToast(null), 4500);
+  };
+
+  const stopAutoBroadcast = () => {
+    if (autoBroadcastTimerRef.current) {
+      clearInterval(autoBroadcastTimerRef.current);
+      autoBroadcastTimerRef.current = null;
+    }
+    setIsAutoBroadcasting(false);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (autoBroadcastTimerRef.current) {
+        clearInterval(autoBroadcastTimerRef.current);
+      }
+    };
+  }, []);
 
   // Payments & Invoicing State
   const [transactions, setTransactions] = useState<PaymentTransaction[]>([]);
@@ -1266,6 +1378,34 @@ export function AdminDashboard({ onLock }: { onLock?: () => void } = {}) {
                   <span>Customers</span>
                 </button>
 
+                {/* Bulk Messaging */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveSection("broadcast");
+                    setMobileSidebarOpen(false);
+                  }}
+                  className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold transition-all ${
+                    activeSection === "broadcast"
+                      ? "bg-[#25D366] text-white shadow-md"
+                      : "text-foreground hover:bg-surface"
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5">
+                    <Megaphone className="size-4" />
+                    <span>Bulk Messaging</span>
+                  </div>
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
+                      activeSection === "broadcast"
+                        ? "bg-white text-[#25D366]"
+                        : "bg-[#25D366]/15 text-[#25D366]"
+                    }`}
+                  >
+                    {customers.length}
+                  </span>
+                </button>
+
                 {/* 9. Technicians */}
                 <button
                   type="button"
@@ -1329,7 +1469,11 @@ export function AdminDashboard({ onLock }: { onLock?: () => void } = {}) {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <h1 className="text-xl md:text-2xl font-black text-foreground capitalize flex items-center gap-2">
-                {activeSection === "all-bookings" ? "All Enquiries & Bookings" : activeSection.replace("-", " ")}
+                {activeSection === "all-bookings"
+                  ? "All Enquiries & Bookings"
+                  : activeSection === "broadcast"
+                  ? "Bulk & Individual WhatsApp Messaging"
+                  : activeSection.replace("-", " ")}
               </h1>
               <p className="text-xs text-muted-foreground mt-0.5">
                 {activeSection === "all-bookings" && "Comprehensive ledger of all customer enquiries, service requests, and bookings across all statuses."}
@@ -1341,6 +1485,7 @@ export function AdminDashboard({ onLock }: { onLock?: () => void } = {}) {
                 {activeSection === "amc-leads" && "Annual maintenance contract subscribers and renewal inquiries."}
                 {activeSection === "quotation-requests" && "Commercial VRV/VRF and bulk AC purchase quotation requests."}
                 {activeSection === "customers" && "CRM directory of verified residential & corporate customers."}
+                {activeSection === "broadcast" && "Send personalized text & image messages via WhatsApp to all customers, selected customers, or individuals in one click."}
                 {activeSection === "technicians" && "Certified field technicians roster, rating & active jobs."}
                 {activeSection === "service-areas" && "Regional hubs, active dispatchers & coverage pincodes."}
                 {activeSection === "reports" && "Revenue, Google & Meta Ads ROI, and conversion funnel."}
@@ -2065,14 +2210,38 @@ export function AdminDashboard({ onLock }: { onLock?: () => void } = {}) {
                   </div>
                 </div>
 
-                {/* Quick CRM Metrics */}
-                <div className="flex items-center gap-3 text-xs">
+                {/* Quick CRM Metrics & Bulk Messaging Actions */}
+                <div className="flex flex-wrap items-center gap-2 text-xs">
                   <span className="rounded-lg bg-surface px-2.5 py-1 font-bold text-muted-foreground border border-border">
                     Total: <strong className="text-foreground">{customersList.length}</strong>
                   </span>
                   <span className="rounded-lg bg-brand-soft px-2.5 py-1 font-black text-brand">
                     LTV: ₹{customersList.reduce((acc, c) => acc + (c.totalSpend || 0), 0).toLocaleString("en-IN")}
                   </span>
+                  {selectedCustomerIds.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setBroadcastMode("selected");
+                        setActiveSection("broadcast");
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#25D366] hover:bg-[#20ba59] px-3 py-1.5 font-black text-white shadow-sm cursor-pointer transition-all"
+                    >
+                      <Megaphone className="size-3.5" />
+                      <span>Message Selected ({selectedCustomerIds.length})</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setBroadcastMode("all");
+                      setActiveSection("broadcast");
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#25D366]/40 bg-[#25D366]/10 hover:bg-[#25D366]/20 px-3 py-1.5 font-bold text-[#15803d] cursor-pointer transition-all"
+                  >
+                    <Send className="size-3.5" />
+                    <span>Bulk Broadcast All</span>
+                  </button>
                 </div>
               </div>
 
@@ -2082,6 +2251,24 @@ export function AdminDashboard({ onLock }: { onLock?: () => void } = {}) {
                   <table className="w-full text-left text-xs text-foreground">
                     <thead className="border-b border-border bg-surface text-[11px] font-black uppercase tracking-wider text-muted-foreground">
                       <tr>
+                        <th className="px-3 py-3 w-10">
+                          <input
+                            type="checkbox"
+                            aria-label="Select all customers"
+                            checked={
+                              customersList.length > 0 &&
+                              customersList.every((c) => selectedCustomerIds.includes(c.id))
+                            }
+                            onChange={(e) => {
+                              if (e.target.checked) {
+                                setSelectedCustomerIds(customersList.map((c) => c.id));
+                              } else {
+                                setSelectedCustomerIds([]);
+                              }
+                            }}
+                            className="size-4 rounded border-border accent-brand cursor-pointer"
+                          />
+                        </th>
                         <th className="px-4 py-3">1. Customer ID</th>
                         <th className="px-4 py-3">2. Name &amp; Email</th>
                         <th className="px-4 py-3">3. Mobile &amp; WhatsApp</th>
@@ -2096,22 +2283,39 @@ export function AdminDashboard({ onLock }: { onLock?: () => void } = {}) {
                     <tbody className="divide-y divide-border/60">
                       {customersList.length === 0 ? (
                         <tr>
-                          <td colSpan={9} className="px-4 py-8 text-center text-muted-foreground">
+                          <td colSpan={10} className="px-4 py-8 text-center text-muted-foreground">
                             No customers found matching this filter criteria.
                           </td>
                         </tr>
                       ) : (
                         customersList.map((c) => {
-                          const isAmcActive = c.amcStatus === "Active";
-                          const isAmcExpiring = c.amcStatus === "Expiring Soon";
-                          const isAmcExpired = c.amcStatus === "Expired";
+                          const isSelected = selectedCustomerIds.includes(c.id);
 
                           return (
                             <tr
                               key={c.id}
-                              className="hover:bg-surface/50 transition-colors cursor-pointer group"
+                              className={`hover:bg-surface/50 transition-colors cursor-pointer group ${
+                                isSelected ? "bg-brand/5" : ""
+                              }`}
                               onClick={() => setSelectedCustomer(c)}
                             >
+                              <td className="px-3 py-3.5" onClick={(e) => e.stopPropagation()}>
+                                <input
+                                  type="checkbox"
+                                  aria-label={`Select ${c.name}`}
+                                  checked={isSelected}
+                                  onChange={(e) => {
+                                    if (e.target.checked) {
+                                      setSelectedCustomerIds((prev) => [...prev, c.id]);
+                                    } else {
+                                      setSelectedCustomerIds((prev) =>
+                                        prev.filter((id) => id !== c.id)
+                                      );
+                                    }
+                                  }}
+                                  className="size-4 rounded border-border accent-brand cursor-pointer"
+                                />
+                              </td>
                               {/* 1. Customer ID */}
                               <td className="px-4 py-3.5 font-mono text-xs font-black text-brand whitespace-nowrap">
                                 <span className="rounded-md bg-brand-soft px-2 py-0.5 border border-brand/20">
@@ -2216,15 +2420,19 @@ export function AdminDashboard({ onLock }: { onLock?: () => void } = {}) {
 
                               {/* 10. Actions */}
                               <td className="px-4 py-3.5 text-right space-x-1.5 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
-                                <a
-                                  href={`https://wa.me/${c.whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent("Hello " + c.name + "! EGS INDIA HVAC support checking in regarding your AC service.")}`}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="inline-flex size-7 items-center justify-center rounded-lg bg-[#25D366]/15 text-[#25D366] hover:bg-[#25D366]/25 transition-colors"
-                                  title="WhatsApp Customer"
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setBroadcastMode("individual");
+                                    setBroadcastIndividualId(c.id);
+                                    setActiveSection("broadcast");
+                                  }}
+                                  className="inline-flex items-center gap-1 rounded-lg bg-[#25D366]/15 text-[#15803d] hover:bg-[#25D366]/25 px-2.5 py-1 text-xs font-bold transition-colors cursor-pointer"
+                                  title="Open Broadcast Composer for this Customer"
                                 >
-                                  <MessageSquare className="size-3.5 fill-current" />
-                                </a>
+                                  <MessageSquare className="size-3.5 fill-current text-[#25D366]" />
+                                  <span>Message</span>
+                                </button>
                                 <a
                                   href={`tel:${c.mobile}`}
                                   className="inline-flex size-7 items-center justify-center rounded-lg border border-border bg-surface text-foreground hover:bg-surface/80 transition-colors"
@@ -2247,6 +2455,464 @@ export function AdminDashboard({ onLock }: { onLock?: () => void } = {}) {
                       )}
                     </tbody>
                   </table>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* VIEW: BULK & INDIVIDUAL WHATSAPP BROADCAST STUDIO */}
+          {activeSection === "broadcast" && (
+            <div className="space-y-4">
+              {broadcastToast && (
+                <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs font-bold text-emerald-700 flex items-center justify-between">
+                  <span>✅ {broadcastToast}</span>
+                  <button
+                    type="button"
+                    onClick={() => setBroadcastToast(null)}
+                    className="text-emerald-700 hover:opacity-70 cursor-pointer"
+                  >
+                    <X className="size-4" />
+                  </button>
+                </div>
+              )}
+
+              {/* Target Audience Mode Selector */}
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm">
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      stopAutoBroadcast();
+                      setBroadcastMode("all");
+                    }}
+                    className={`rounded-xl px-3.5 py-2 text-xs font-bold transition-all cursor-pointer ${
+                      broadcastMode === "all"
+                        ? "bg-brand text-brand-foreground shadow-sm"
+                        : "bg-surface text-foreground hover:bg-surface/80 border border-border"
+                    }`}
+                  >
+                    All Customers ({customers.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      stopAutoBroadcast();
+                      setBroadcastMode("selected");
+                    }}
+                    className={`rounded-xl px-3.5 py-2 text-xs font-bold transition-all cursor-pointer ${
+                      broadcastMode === "selected"
+                        ? "bg-brand text-brand-foreground shadow-sm"
+                        : "bg-surface text-foreground hover:bg-surface/80 border border-border"
+                    }`}
+                  >
+                    Selected Only ({selectedCustomerIds.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      stopAutoBroadcast();
+                      setBroadcastMode("individual");
+                      if (!broadcastIndividualId && customers[0]) {
+                        setBroadcastIndividualId(customers[0].id);
+                      }
+                    }}
+                    className={`rounded-xl px-3.5 py-2 text-xs font-bold transition-all cursor-pointer ${
+                      broadcastMode === "individual"
+                        ? "bg-brand text-brand-foreground shadow-sm"
+                        : "bg-surface text-foreground hover:bg-surface/80 border border-border"
+                    }`}
+                  >
+                    Individual Customer
+                  </button>
+                </div>
+
+                {/* City filter for All mode, or Customer picker for Individual mode */}
+                <div className="flex items-center gap-2">
+                  {broadcastMode === "all" && (
+                    <select
+                      value={broadcastCityFilter}
+                      onChange={(e) => setBroadcastCityFilter(e.target.value)}
+                      className="rounded-xl border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-foreground focus:border-brand focus:outline-none"
+                    >
+                      <option value="all">All Cities ({customers.length})</option>
+                      {Array.from(new Set(customers.map((c) => c.location).filter(Boolean))).map(
+                        (city) => (
+                          <option key={city} value={city}>
+                            {city}
+                          </option>
+                        )
+                      )}
+                    </select>
+                  )}
+
+                  {broadcastMode === "individual" && (
+                    <select
+                      value={broadcastIndividualId || customers[0]?.id || ""}
+                      onChange={(e) => setBroadcastIndividualId(e.target.value)}
+                      className="rounded-xl border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-foreground focus:border-brand focus:outline-none max-w-[240px]"
+                    >
+                      {customers.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name} ({c.mobile})
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                </div>
+              </div>
+
+              <div className="grid gap-5 lg:grid-cols-12">
+                {/* Left: Message & Image Composer */}
+                <div className="lg:col-span-7 space-y-4 rounded-2xl border border-border bg-card p-5 shadow-sm">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="text-sm font-black text-foreground flex items-center gap-2">
+                      <MessageSquare className="size-4 text-[#25D366]" />
+                      <span>Compose Message &amp; Media</span>
+                    </h2>
+                    <div className="flex flex-wrap gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setBroadcastMessage(
+                            "Hello {name}! ❄️ Greetings from *EGS INDIA*.\n\nKeep your AC running cool & energy-efficient! Book our Deep Power Jet Service or Repair with 90-minute doorstep arrival & 30-day warranty.\n\n📞 Call/WhatsApp: +91 98956 88833\n🌐 Book Online: https://www.egsindia.in"
+                          )
+                        }
+                        className="rounded-lg border border-border bg-surface px-2.5 py-1 text-[11px] font-bold hover:bg-surface/80 cursor-pointer"
+                      >
+                        Service Offer
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setBroadcastMessage(
+                            "Hi {name}, it's time for your seasonal AC checkup in {city}! 🛠️\n\nPrevent water leakage, low cooling & high electricity bills with EGS INDIA's ₹799 Full-Body Jet Service.\n\nReply YES to book a 90-min slot or visit https://www.egsindia.in/book"
+                          )
+                        }
+                        className="rounded-lg border border-border bg-surface px-2.5 py-1 text-[11px] font-bold hover:bg-surface/80 cursor-pointer"
+                      >
+                        Seasonal Reminder
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setBroadcastMessage("Hello {name}! ")}
+                        className="rounded-lg border border-border bg-surface px-2.5 py-1 text-[11px] font-bold hover:bg-surface/80 cursor-pointer"
+                      >
+                        Clear Text
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Personalization Variable Chips */}
+                  <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+                    <span>Insert variables:</span>
+                    <button
+                      type="button"
+                      onClick={() => setBroadcastMessage((prev) => `${prev} {name}`)}
+                      className="rounded-md bg-brand-soft px-2 py-0.5 font-mono font-bold text-brand hover:opacity-80 cursor-pointer"
+                    >
+                      + {"{name}"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setBroadcastMessage((prev) => `${prev} {city}`)}
+                      className="rounded-md bg-brand-soft px-2 py-0.5 font-mono font-bold text-brand hover:opacity-80 cursor-pointer"
+                    >
+                      + {"{city}"}
+                    </button>
+                  </div>
+
+                  <textarea
+                    rows={6}
+                    value={broadcastMessage}
+                    onChange={(e) => setBroadcastMessage(e.target.value)}
+                    placeholder="Type your message here... Use {name} to personalize for each customer."
+                    className="w-full rounded-xl border border-border bg-surface p-3.5 text-xs text-foreground placeholder:text-muted-foreground focus:border-brand focus:outline-none leading-relaxed"
+                  />
+
+                  {/* Image Attachment (Upload + Optional URL) */}
+                  <div className="rounded-xl border border-dashed border-border bg-surface/40 p-4 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-xs font-black text-foreground flex items-center gap-1.5">
+                        <ImagePlus className="size-4 text-brand" />
+                        <span>Attach Poster / Image (Optional)</span>
+                      </span>
+                      <label className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-3 py-1.5 text-xs font-bold text-brand-foreground hover:opacity-90 cursor-pointer">
+                        <ImagePlus className="size-3.5" />
+                        <span>Upload Image</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (!file) return;
+                            const reader = new FileReader();
+                            reader.onload = () => {
+                              setBroadcastImageDataUrl(String(reader.result || ""));
+                            };
+                            reader.readAsDataURL(file);
+                          }}
+                        />
+                      </label>
+                    </div>
+
+                    <input
+                      type="url"
+                      value={broadcastImageUrl}
+                      onChange={(e) => setBroadcastImageUrl(e.target.value)}
+                      placeholder="Or paste an image/poster link (https://...) to auto-include in message"
+                      className="w-full rounded-lg border border-border bg-card px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground focus:border-brand focus:outline-none"
+                    />
+
+                    {broadcastImageDataUrl && (
+                      <div className="flex items-start gap-3 rounded-xl border border-border bg-card p-2.5">
+                        <img
+                          src={broadcastImageDataUrl}
+                          alt="Attached broadcast preview"
+                          className="h-20 w-20 rounded-lg object-cover border border-border"
+                        />
+                        <div className="flex-1 space-y-1.5">
+                          <div className="text-xs font-bold text-foreground">
+                            Image Ready for WhatsApp
+                          </div>
+                          <p className="text-[11px] text-muted-foreground">
+                            When you click Send, this image is automatically copied to your clipboard — just press <strong>Ctrl+V</strong> inside WhatsApp to attach it!
+                          </p>
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                const ok = await copyBroadcastImageToClipboard();
+                                setBroadcastToast(
+                                  ok
+                                    ? "Image copied to clipboard! Press Ctrl+V in WhatsApp."
+                                    : "Could not copy image to clipboard."
+                                );
+                              }}
+                              className="inline-flex items-center gap-1 rounded-md border border-border bg-surface px-2.5 py-1 text-[11px] font-bold hover:bg-surface/80 cursor-pointer"
+                            >
+                              <Copy className="size-3" />
+                              <span>Copy Image</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setBroadcastImageDataUrl(null)}
+                              className="inline-flex items-center gap-1 rounded-md border border-rose-500/30 bg-rose-500/10 px-2.5 py-1 text-[11px] font-bold text-rose-600 hover:bg-rose-500/20 cursor-pointer"
+                            >
+                              <Trash2 className="size-3" />
+                              <span>Remove</span>
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Live WhatsApp Preview */}
+                  {broadcastRecipients[0] && (
+                    <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-3.5 space-y-2">
+                      <span className="text-[10px] font-black uppercase tracking-wider text-emerald-700 block">
+                        Live Preview (for {broadcastRecipients[0].name})
+                      </span>
+                      {broadcastImageDataUrl && (
+                        <img
+                          src={broadcastImageDataUrl}
+                          alt="Preview"
+                          className="max-h-40 rounded-lg object-contain border border-border bg-white"
+                        />
+                      )}
+                      <pre className="whitespace-pre-wrap font-sans text-xs text-foreground leading-relaxed">
+                        {buildPersonalizedMessage(broadcastRecipients[0])}
+                      </pre>
+                    </div>
+                  )}
+                </div>
+
+                {/* Right: Recipients Queue & 1-Click Send */}
+                <div className="lg:col-span-5 space-y-4 rounded-2xl border border-border bg-card p-5 shadow-sm flex flex-col">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h2 className="text-sm font-black text-foreground">
+                        Recipients Queue ({broadcastRecipients.length})
+                      </h2>
+                      <p className="text-[11px] text-muted-foreground">
+                        Sent:{" "}
+                        <strong className="text-emerald-600">
+                          {broadcastRecipients.filter((c) => broadcastSentIds[c.id]).length}
+                        </strong>{" "}
+                        / {broadcastRecipients.length}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        stopAutoBroadcast();
+                        setBroadcastSentIds({});
+                      }}
+                      className="rounded-lg border border-border bg-surface px-2.5 py-1 text-[11px] font-bold text-muted-foreground hover:text-foreground cursor-pointer"
+                    >
+                      Reset Sent
+                    </button>
+                  </div>
+
+                  {/* Primary 1-Click Bulk Action Buttons */}
+                  <div className="grid gap-2">
+                    <button
+                      type="button"
+                      disabled={broadcastRecipients.length === 0 || !broadcastMessage.trim()}
+                      onClick={() => {
+                        const next = broadcastRecipients.find((c) => !broadcastSentIds[c.id]);
+                        if (next) {
+                          sendBroadcastToCustomer(next);
+                        } else if (broadcastRecipients[0]) {
+                          sendBroadcastToCustomer(broadcastRecipients[0]);
+                        }
+                      }}
+                      className="w-full flex items-center justify-center gap-2 rounded-xl bg-[#25D366] hover:bg-[#20ba59] disabled:opacity-50 py-3 px-4 text-xs font-black text-white shadow-md shadow-[#25D366]/20 cursor-pointer transition-all"
+                    >
+                      <Send className="size-4" />
+                      <span>
+                        {broadcastMode === "individual"
+                          ? "Send WhatsApp Message Now"
+                          : `Send Next Customer (${
+                              broadcastRecipients.filter((c) => !broadcastSentIds[c.id]).length
+                            } Remaining)`}
+                      </span>
+                    </button>
+
+                    {broadcastMode !== "individual" && broadcastRecipients.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (isAutoBroadcasting) {
+                            stopAutoBroadcast();
+                            return;
+                          }
+                          setIsAutoBroadcasting(true);
+                          const queue = broadcastRecipients.filter((c) => !broadcastSentIds[c.id]);
+                          let idx = 0;
+                          if (queue.length === 0) {
+                            setIsAutoBroadcasting(false);
+                            return;
+                          }
+                          sendBroadcastToCustomer(queue[0]);
+                          idx = 1;
+                          autoBroadcastTimerRef.current = setInterval(() => {
+                            if (idx >= queue.length) {
+                              stopAutoBroadcast();
+                              setBroadcastToast("Completed bulk dispatch queue!");
+                              return;
+                            }
+                            sendBroadcastToCustomer(queue[idx]);
+                            idx += 1;
+                          }, 2500);
+                        }}
+                        className={`w-full flex items-center justify-center gap-2 rounded-xl border py-2.5 px-4 text-xs font-bold cursor-pointer transition-all ${
+                          isAutoBroadcasting
+                            ? "border-rose-500/40 bg-rose-500/10 text-rose-600 hover:bg-rose-500/20"
+                            : "border-brand/30 bg-brand/10 text-brand hover:bg-brand/15"
+                        }`}
+                      >
+                        {isAutoBroadcasting ? (
+                          <>
+                            <Square className="size-3.5 fill-current" />
+                            <span>Stop Auto-Send Queue</span>
+                          </>
+                        ) : (
+                          <>
+                            <Play className="size-3.5 fill-current" />
+                            <span>Auto-Send All Pending (Allow Popups)</span>
+                          </>
+                        )}
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Recipient List (Selectable / Individual Send) */}
+                  <div className="flex-1 max-h-[420px] overflow-y-auto divide-y divide-border/60 rounded-xl border border-border bg-surface/30">
+                    {broadcastMode === "selected" && customers.length > 0 && (
+                      <div className="p-2.5 bg-surface flex items-center justify-between text-[11px] font-bold">
+                        <span>Pick customers to include:</span>
+                        <div className="flex gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setSelectedCustomerIds(customers.map((c) => c.id))}
+                            className="text-brand hover:underline cursor-pointer"
+                          >
+                            Select All
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setSelectedCustomerIds([])}
+                            className="text-muted-foreground hover:underline cursor-pointer"
+                          >
+                            Clear
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    {(broadcastMode === "selected" ? customers : broadcastRecipients).length === 0 ? (
+                      <div className="p-6 text-center text-xs text-muted-foreground">
+                        No customers available in this view.
+                      </div>
+                    ) : (
+                      (broadcastMode === "selected" ? customers : broadcastRecipients).map((c) => {
+                        const isSent = Boolean(broadcastSentIds[c.id]);
+                        const isChecked = selectedCustomerIds.includes(c.id);
+
+                        return (
+                          <div
+                            key={c.id}
+                            className="flex items-center justify-between gap-2 p-3 hover:bg-surface/60 transition-colors"
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              {broadcastMode === "selected" && (
+                                <input
+                                  type="checkbox"
+                                  checked={isChecked}
+                                  onChange={(e) => {
+                                    if (e.target.checked) {
+                                      setSelectedCustomerIds((prev) => [...prev, c.id]);
+                                    } else {
+                                      setSelectedCustomerIds((prev) =>
+                                        prev.filter((id) => id !== c.id)
+                                      );
+                                    }
+                                  }}
+                                  className="size-4 rounded border-border accent-brand cursor-pointer shrink-0"
+                                />
+                              )}
+                              <div className="min-w-0">
+                                <div className="text-xs font-bold text-foreground truncate">
+                                  {c.name}
+                                </div>
+                                <div className="text-[11px] text-muted-foreground truncate">
+                                  {c.whatsapp || c.mobile} • {c.location}
+                                </div>
+                              </div>
+                            </div>
+
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              {isSent && (
+                                <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-black text-emerald-600">
+                                  Sent ✓
+                                </span>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => sendBroadcastToCustomer(c)}
+                                className="inline-flex items-center gap-1 rounded-lg bg-[#25D366]/15 hover:bg-[#25D366]/25 px-2.5 py-1.5 text-[11px] font-bold text-[#15803d] cursor-pointer"
+                              >
+                                <Send className="size-3" />
+                                <span>{isSent ? "Resend" : "Send"}</span>
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })
+                    )}
+                  </div>
                 </div>
               </div>
             </div>
@@ -5656,9 +6322,35 @@ export function AdminDashboard({ onLock }: { onLock?: () => void } = {}) {
             {/* Field Operations Grid */}
             <div className="space-y-2">
               <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground block px-1">
-                Field Operations &amp; Logistics
+                Field Operations &amp; Messaging
               </span>
               <div className="grid grid-cols-1 gap-2">
+                {/* Bulk WhatsApp Messaging */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveSection("broadcast");
+                    setMobileOperationsSheetOpen(false);
+                  }}
+                  className={`flex items-center justify-between p-3 rounded-2xl border transition-all text-left cursor-pointer ${
+                    activeSection === "broadcast"
+                      ? "border-[#25D366] bg-[#25D366]/10 text-[#15803d] font-bold"
+                      : "border-border bg-surface/50 text-foreground hover:bg-surface"
+                  }`}
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="flex size-9 items-center justify-center rounded-xl bg-[#25D366]/15 text-[#25D366]">
+                      <Megaphone className="size-5" />
+                    </div>
+                    <div>
+                      <span className="text-xs font-black block">Bulk WhatsApp Broadcast</span>
+                      <span className="text-[11px] text-muted-foreground block">
+                        Send text &amp; image offers to {customers.length} customers
+                      </span>
+                    </div>
+                  </div>
+                  <ChevronRight className="size-4 text-muted-foreground" />
+                </button>
                 {/* Field Technicians */}
                 <button
                   type="button"
