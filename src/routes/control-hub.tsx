@@ -503,9 +503,6 @@ export function AdminDashboard({ onLock }: { onLock?: () => void } = {}) {
         "all-bookings",
         "new-bookings",
         "todays-bookings",
-        "upcoming-bookings",
-        "completed",
-        "cancelled",
       ].includes(activeSection),
     [activeSection]
   );
@@ -1243,173 +1240,10 @@ export function AdminDashboard({ onLock }: { onLock?: () => void } = {}) {
                     </span>
                   )}
                 </button>
-
-                {/* 3. Upcoming Bookings */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveSection("upcoming-bookings");
-                    setMobileSidebarOpen(false);
-                  }}
-                  className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold transition-all ${
-                    activeSection === "upcoming-bookings"
-                      ? "bg-brand text-brand-foreground shadow-md"
-                      : "text-foreground hover:bg-surface"
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <Clock className="size-4" />
-                    <span>Upcoming Bookings</span>
-                  </div>
-                  {counts.upcoming > 0 && (
-                    <span
-                      className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
-                        activeSection === "upcoming-bookings"
-                          ? "bg-white text-brand"
-                          : "bg-muted text-muted-foreground"
-                      }`}
-                    >
-                      {counts.upcoming}
-                    </span>
-                  )}
-                </button>
-
-                {/* 4. Completed */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveSection("completed");
-                    setMobileSidebarOpen(false);
-                  }}
-                  className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold transition-all ${
-                    activeSection === "completed"
-                      ? "bg-brand text-brand-foreground shadow-md"
-                      : "text-foreground hover:bg-surface"
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <CheckCircle2 className="size-4" />
-                    <span>Completed</span>
-                  </div>
-                  <span
-                    className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
-                      activeSection === "completed"
-                        ? "bg-white text-brand"
-                        : "bg-emerald-500/10 text-emerald-600"
-                    }`}
-                  >
-                    {counts.completed}
-                  </span>
-                </button>
-
-                {/* 5. Cancelled */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveSection("cancelled");
-                    setMobileSidebarOpen(false);
-                  }}
-                  className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold transition-all ${
-                    activeSection === "cancelled"
-                      ? "bg-brand text-brand-foreground shadow-md"
-                      : "text-foreground hover:bg-surface"
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <XCircle className="size-4" />
-                    <span>Cancelled</span>
-                  </div>
-                  <span
-                    className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
-                      activeSection === "cancelled"
-                        ? "bg-white text-brand"
-                        : "bg-rose-500/10 text-rose-600"
-                    }`}
-                  >
-                    {counts.cancelled}
-                  </span>
-                </button>
               </div>
             </div>
 
-            {/* Section 2: Leads & Quotes */}
-            <div>
-              <div className="px-3 text-[10px] font-black uppercase tracking-wider text-muted-foreground">
-                Leads &amp; Contracts
-              </div>
-              <div className="mt-2 space-y-1">
-                {/* 6. AMC Leads */}
-                {/* 6. AMC Renewal System */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveSection("amc-leads");
-                    setMobileSidebarOpen(false);
-                  }}
-                  className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold transition-all ${
-                    activeSection === "amc-leads"
-                      ? "bg-brand text-brand-foreground shadow-md"
-                      : "text-foreground hover:bg-surface"
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <ShieldCheck className="size-4" />
-                    <span>AMC Renewal System</span>
-                  </div>
-                  {counts.amcExpiring > 0 ? (
-                    <span
-                      className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
-                        activeSection === "amc-leads"
-                          ? "bg-white text-brand"
-                          : "bg-amber-500/15 text-amber-600 animate-pulse"
-                      }`}
-                    >
-                      {counts.amcExpiring} Expiring
-                    </span>
-                  ) : (
-                    <span
-                      className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
-                        activeSection === "amc-leads"
-                          ? "bg-white text-brand"
-                          : "bg-brand/10 text-brand"
-                      }`}
-                    >
-                      {counts.amcLeads}
-                    </span>
-                  )}
-                </button>
-
-                {/* 7. Quotation Requests */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveSection("quotation-requests");
-                    setMobileSidebarOpen(false);
-                  }}
-                  className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold transition-all ${
-                    activeSection === "quotation-requests"
-                      ? "bg-brand text-brand-foreground shadow-md"
-                      : "text-foreground hover:bg-surface"
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <Building2 className="size-4" />
-                    <span>Quotation Requests</span>
-                  </div>
-                  <span
-                    className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
-                      activeSection === "quotation-requests"
-                        ? "bg-white text-brand"
-                        : "bg-brand/10 text-brand"
-                    }`}
-                  >
-                    {counts.quotation}
-                  </span>
-                </button>
-              </div>
-            </div>
-
-            {/* Section 3: CRM Directory & Coverage */}
+            {/* Section 2: CRM Directory & Coverage */}
             <div>
               <div className="px-3 text-[10px] font-black uppercase tracking-wider text-muted-foreground">
                 Directory &amp; Fleet
@@ -1464,95 +1298,6 @@ export function AdminDashboard({ onLock }: { onLock?: () => void } = {}) {
                 >
                   <MapPin className="size-4" />
                   <span>Service Areas</span>
-                </button>
-              </div>
-            </div>
-
-            {/* Section 4: Billing & Finance */}
-            <div>
-              <div className="px-3 text-[10px] font-black uppercase tracking-wider text-muted-foreground">
-                Billing &amp; Finance
-              </div>
-              <div className="mt-2 space-y-1">
-                {/* Payments & Invoices */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveSection("payments");
-                    setMobileSidebarOpen(false);
-                  }}
-                  className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold transition-all ${
-                    activeSection === "payments"
-                      ? "bg-brand text-brand-foreground shadow-md"
-                      : "text-foreground hover:bg-surface"
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <CreditCard className="size-4" />
-                    <span>Payments &amp; Invoices</span>
-                  </div>
-                  <span
-                    className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
-                      activeSection === "payments"
-                        ? "bg-white text-brand"
-                        : "bg-emerald-500/15 text-emerald-600"
-                    }`}
-                  >
-                    ₹{(counts.totalRevenue / 1000).toFixed(0)}k
-                  </span>
-                </button>
-              </div>
-            </div>
-
-            {/* Section 5: Analytics */}
-            <div>
-              <div className="px-3 text-[10px] font-black uppercase tracking-wider text-muted-foreground">
-                Analytics
-              </div>
-              <div className="mt-2 space-y-1">
-                {/* 11. Reports */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveSection("reports");
-                    setMobileSidebarOpen(false);
-                  }}
-                  className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-bold transition-all ${
-                    activeSection === "reports"
-                      ? "bg-brand text-brand-foreground shadow-md"
-                      : "text-foreground hover:bg-surface"
-                  }`}
-                >
-                  <TrendingUp className="size-4" />
-                  <span>Reports</span>
-                </button>
-
-                {/* 12. GTM & Ads Tracking Diagnostics */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveSection("tracking-diagnostics");
-                    setMobileSidebarOpen(false);
-                  }}
-                  className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold transition-all ${
-                    activeSection === "tracking-diagnostics"
-                      ? "bg-brand text-brand-foreground shadow-md"
-                      : "text-foreground hover:bg-surface"
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <Radio className="size-4" />
-                    <span>GTM &amp; Ads Tracking</span>
-                  </div>
-                  <span
-                    className={`px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider ${
-                      activeSection === "tracking-diagnostics"
-                        ? "bg-white text-brand"
-                        : "bg-emerald-500/10 text-emerald-600 border border-emerald-500/20"
-                    }`}
-                  >
-                    6/6 Live
-                  </span>
                 </button>
               </div>
             </div>
@@ -5806,48 +5551,6 @@ export function AdminDashboard({ onLock }: { onLock?: () => void } = {}) {
             <Clock className="size-3" />
             <span>Today ({counts.todays})</span>
           </button>
-
-          {/* Upcoming Bookings */}
-          <button
-            type="button"
-            onClick={() => setActiveSection("upcoming-bookings")}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap flex items-center gap-1.5 transition-all cursor-pointer ${
-              activeSection === "upcoming-bookings"
-                ? "bg-brand text-brand-foreground shadow-sm shadow-brand/40"
-                : "text-muted-foreground hover:text-foreground hover:bg-surface/80"
-            }`}
-          >
-            <Calendar className="size-3" />
-            <span>Upcoming ({counts.upcoming})</span>
-          </button>
-
-          {/* Completed */}
-          <button
-            type="button"
-            onClick={() => setActiveSection("completed")}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap flex items-center gap-1.5 transition-all cursor-pointer ${
-              activeSection === "completed"
-                ? "bg-emerald-600 text-white shadow-sm shadow-emerald-600/40"
-                : "text-muted-foreground hover:text-foreground hover:bg-surface/80"
-            }`}
-          >
-            <CheckCircle2 className="size-3" />
-            <span>Completed ({counts.completed})</span>
-          </button>
-
-          {/* Cancelled */}
-          <button
-            type="button"
-            onClick={() => setActiveSection("cancelled")}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap flex items-center gap-1.5 transition-all cursor-pointer ${
-              activeSection === "cancelled"
-                ? "bg-slate-700 text-white shadow-sm"
-                : "text-muted-foreground hover:text-foreground hover:bg-surface/80"
-            }`}
-          >
-            <XCircle className="size-3" />
-            <span>Cancelled ({counts.cancelled})</span>
-          </button>
         </div>
       )}
 
@@ -5855,7 +5558,7 @@ export function AdminDashboard({ onLock }: { onLock?: () => void } = {}) {
       {/* 2. ADMIN MOBILE BOTTOM NAVIGATION DOCK (lg:hidden) */}
       {/* ============================================================ */}
       <nav className="fixed bottom-0 left-0 right-0 z-40 block lg:hidden border-t border-border/80 bg-background/95 backdrop-blur-2xl shadow-[0_-10px_35px_rgba(0,0,0,0.18)] pb-[max(0.6rem,env(safe-area-inset-bottom))] pt-2 px-2">
-        <div className="grid grid-cols-5 items-center gap-1 max-w-lg mx-auto">
+        <div className="grid grid-cols-4 items-center gap-1 max-w-lg mx-auto">
           {/* TAB 1: BOOKINGS */}
           <button
             type="button"
@@ -5893,36 +5596,7 @@ export function AdminDashboard({ onLock }: { onLock?: () => void } = {}) {
             )}
           </button>
 
-          {/* TAB 2: AMC */}
-          <button
-            type="button"
-            onClick={() => {
-              setActiveSection("amc-leads");
-              setMobileOperationsSheetOpen(false);
-            }}
-            className={`relative flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl transition-all active:scale-95 cursor-pointer ${
-              activeSection === "amc-leads"
-                ? "text-brand font-black"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            <div className="relative">
-              <ShieldCheck className={`size-5 transition-transform ${activeSection === "amc-leads" ? "scale-110" : ""}`} />
-              {counts.amcExpiring > 0 && (
-                <span className="absolute -top-1.5 -right-2 flex items-center justify-center min-w-[17px] h-[17px] px-1 rounded-full bg-amber-500 text-[10px] font-black text-white ring-2 ring-background">
-                  {counts.amcExpiring}
-                </span>
-              )}
-            </div>
-            <span className="text-[10px] font-bold tracking-tight mt-1 leading-none">
-              AMC
-            </span>
-            {activeSection === "amc-leads" && (
-              <span className="absolute -bottom-1 size-1 rounded-full bg-brand" />
-            )}
-          </button>
-
-          {/* TAB 3: CUSTOMERS CRM */}
+          {/* TAB 2: CUSTOMERS CRM */}
           <button
             type="button"
             onClick={() => {
@@ -5951,37 +5625,36 @@ export function AdminDashboard({ onLock }: { onLock?: () => void } = {}) {
             )}
           </button>
 
-          {/* TAB 4: PAYMENTS & INVOICES */}
+          {/* TAB 3: TECHNICIANS */}
           <button
             type="button"
             onClick={() => {
-              setActiveSection("payments");
+              setActiveSection("technicians");
               setMobileOperationsSheetOpen(false);
             }}
             className={`relative flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl transition-all active:scale-95 cursor-pointer ${
-              activeSection === "payments"
+              activeSection === "technicians"
                 ? "text-brand font-black"
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
             <div className="relative">
-              <Receipt className={`size-5 transition-transform ${activeSection === "payments" ? "scale-110" : ""}`} />
+              <HardHat className={`size-5 transition-transform ${activeSection === "technicians" ? "scale-110" : ""}`} />
             </div>
             <span className="text-[10px] font-bold tracking-tight mt-1 leading-none">
-              Billing
+              Technicians
             </span>
-            {activeSection === "payments" && (
+            {activeSection === "technicians" && (
               <span className="absolute -bottom-1 size-1 rounded-full bg-brand" />
             )}
           </button>
 
-          {/* TAB 5: OPERATIONS & QUICK ACTIONS */}
+          {/* TAB 4: OPERATIONS & QUICK ACTIONS */}
           <button
             type="button"
             onClick={() => setMobileOperationsSheetOpen(!mobileOperationsSheetOpen)}
             className={`relative flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl transition-all active:scale-95 cursor-pointer ${
-              mobileOperationsSheetOpen ||
-              ["technicians", "service-areas", "reports", "quotation-requests", "tracking-diagnostics"].includes(activeSection)
+              mobileOperationsSheetOpen || activeSection === "service-areas"
                 ? "text-brand font-black"
                 : "text-muted-foreground hover:text-foreground"
             }`}
@@ -5990,10 +5663,9 @@ export function AdminDashboard({ onLock }: { onLock?: () => void } = {}) {
               <Sliders className="size-5" />
             </div>
             <span className="text-[10px] font-bold tracking-tight mt-1 leading-none">
-              Operations
+              More
             </span>
-            {(mobileOperationsSheetOpen ||
-              ["technicians", "service-areas", "reports", "quotation-requests", "tracking-diagnostics"].includes(activeSection)) && (
+            {(mobileOperationsSheetOpen || activeSection === "service-areas") && (
               <span className="absolute -bottom-1 size-1 rounded-full bg-brand" />
             )}
           </button>
@@ -6092,95 +5764,6 @@ export function AdminDashboard({ onLock }: { onLock?: () => void } = {}) {
                       <span className="text-xs font-black block">Regional Hubs &amp; Cities</span>
                       <span className="text-[11px] text-muted-foreground block">
                         Kochi, TVM, Kozhikode, Kollam, Thrissur, Chennai
-                      </span>
-                    </div>
-                  </div>
-                  <ChevronRight className="size-4 text-muted-foreground" />
-                </button>
-
-                {/* Quotation Requests */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveSection("quotation-requests");
-                    setMobileOperationsSheetOpen(false);
-                  }}
-                  className={`flex items-center justify-between p-3 rounded-2xl border transition-all text-left cursor-pointer ${
-                    activeSection === "quotation-requests"
-                      ? "border-brand bg-brand/10 text-brand font-bold"
-                      : "border-border bg-surface/50 text-foreground hover:bg-surface"
-                  }`}
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="flex size-9 items-center justify-center rounded-xl bg-purple-500/10 text-purple-500">
-                      <ShoppingBag className="size-5" />
-                    </div>
-                    <div>
-                      <span className="text-xs font-black block">Quotation Requests</span>
-                      <span className="text-[11px] text-muted-foreground block">
-                        Commercial VRF/VRV &amp; Bulk AC Purchases ({counts.quotation})
-                      </span>
-                    </div>
-                  </div>
-                  <ChevronRight className="size-4 text-muted-foreground" />
-                </button>
-              </div>
-            </div>
-
-            {/* Analytics & Marketing Diagnostics */}
-            <div className="space-y-2">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground block px-1">
-                Analytics &amp; Marketing Intelligence
-              </span>
-              <div className="grid grid-cols-1 gap-2">
-                {/* Reports & ROI */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveSection("reports");
-                    setMobileOperationsSheetOpen(false);
-                  }}
-                  className={`flex items-center justify-between p-3 rounded-2xl border transition-all text-left cursor-pointer ${
-                    activeSection === "reports"
-                      ? "border-brand bg-brand/10 text-brand font-bold"
-                      : "border-border bg-surface/50 text-foreground hover:bg-surface"
-                  }`}
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="flex size-9 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-500">
-                      <TrendingUp className="size-5" />
-                    </div>
-                    <div>
-                      <span className="text-xs font-black block">Revenue &amp; Ads ROI Reports</span>
-                      <span className="text-[11px] text-muted-foreground block">
-                        Google Ads vs Meta Ads conversion breakdown
-                      </span>
-                    </div>
-                  </div>
-                  <ChevronRight className="size-4 text-muted-foreground" />
-                </button>
-
-                {/* GTM & Tracking Diagnostics */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveSection("tracking-diagnostics");
-                    setMobileOperationsSheetOpen(false);
-                  }}
-                  className={`flex items-center justify-between p-3 rounded-2xl border transition-all text-left cursor-pointer ${
-                    activeSection === "tracking-diagnostics"
-                      ? "border-brand bg-brand/10 text-brand font-bold"
-                      : "border-border bg-surface/50 text-foreground hover:bg-surface"
-                  }`}
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="flex size-9 items-center justify-center rounded-xl bg-blue-500/10 text-blue-500">
-                      <Activity className="size-5" />
-                    </div>
-                    <div>
-                      <span className="text-xs font-black block">GTM &amp; Tracking Diagnostics</span>
-                      <span className="text-[11px] text-muted-foreground block">
-                        GA4, Meta CAPI, Google Ads Enhanced Conversions
                       </span>
                     </div>
                   </div>
