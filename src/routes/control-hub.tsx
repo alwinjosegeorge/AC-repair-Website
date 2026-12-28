@@ -1697,8 +1697,8 @@ export function AdminDashboard({ onLock }: { onLock?: () => void } = {}) {
                           key={b.id}
                           className={`transition-colors cursor-pointer ${
                             isUnread
-                              ? "bg-card hover:bg-surface/50"
-                              : "bg-sky-100/65 hover:bg-sky-100/90 backdrop-blur-sm"
+                              ? "bg-blue-50/95 hover:bg-blue-100/85 border-l-4 border-l-blue-600"
+                              : "bg-card hover:bg-surface/60 opacity-75"
                           }`}
                           onClick={() => setSelectedBooking(b)}
                         >
