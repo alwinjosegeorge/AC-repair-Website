@@ -217,12 +217,25 @@ const TOP_BRANDS = [
 
 // Step 5: Time Slots
 const TIME_SLOTS = [
-  { id: "slot-emergency", label: "⚡ Emergency Now (Within 90 Mins)", note: "Rapid dispatch" },
-  { id: "slot-morning", label: "🌅 Morning (9:00 AM - 12:00 PM)", note: "First slot of the day" },
-  { id: "slot-afternoon", label: "☀️ Afternoon (12:00 PM - 3:00 PM)", note: "Mid-day visit" },
-  { id: "slot-evening", label: "🌇 Evening (3:00 PM - 7:00 PM)", note: "Most popular" },
-  { id: "slot-night", label: "🌙 Night Express (7:00 PM - 9:00 PM)", note: "After work hours" },
+  { id: "slot-emergency", label: "⚡ Emergency Now (Within 90 Mins)", note: "Rapid dispatch", startHour: null as number | null },
+  { id: "slot-morning", label: "🌅 Morning (9:00 AM - 12:00 PM)", note: "First slot of the day", startHour: 9 },
+  { id: "slot-afternoon", label: "☀️ Afternoon (12:00 PM - 3:00 PM)", note: "Mid-day visit", startHour: 12 },
+  { id: "slot-evening", label: "🌇 Evening (3:00 PM - 7:00 PM)", note: "Most popular", startHour: 15 },
+  { id: "slot-night", label: "🌙 Night Express (7:00 PM - 9:00 PM)", note: "After work hours", startHour: 19 },
 ];
+
+function isSlotBlockedForDate(
+  slotStartHour: number | null,
+  dateOpt: "today" | "tomorrow" | "custom",
+  pickedDate: string
+): boolean {
+  if (slotStartHour === null) return false;
+  const now = new Date();
+  const todayYmd = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  const isToday = dateOpt === "today" || (dateOpt === "custom" && pickedDate === todayYmd);
+  if (!isToday) return false;
+  return now.getHours() >= slotStartHour;
+}
 
 const MAJOR_CITIES = [
   "Kollam",
@@ -537,6 +550,17 @@ export function BookingWizard({
     window.addEventListener("egs_service_areas_updated", mergeCities);
     return () => window.removeEventListener("egs_service_areas_updated", mergeCities);
   }, []);
+
+  // Ensure preferredSlot is never stuck on an already-passed time slot for Today
+  useEffect(() => {
+    const activeSlotObj = TIME_SLOTS.find((s) => s.label === preferredSlot);
+    if (activeSlotObj && isSlotBlockedForDate(activeSlotObj.startHour, dateOption, customDate)) {
+      const firstOpen = TIME_SLOTS.find((s) => !isSlotBlockedForDate(s.startHour, dateOption, customDate));
+      if (firstOpen) {
+        setPreferredSlot(firstOpen.label);
+      }
+    }
+  }, [dateOption, customDate, preferredSlot]);
   const [errorMsg, setErrorMsg] = useState("");
 
   // Sync initialCategory prop
@@ -721,6 +745,12 @@ export function BookingWizard({
 
     if (dateOption === "custom" && !customDate) {
       setErrorMsg("Please pick your preferred service date.");
+      return;
+    }
+
+    const chosenSlot = TIME_SLOTS.find((s) => s.label === preferredSlot);
+    if (chosenSlot && isSlotBlockedForDate(chosenSlot.startHour, dateOption, customDate)) {
+      setErrorMsg("Selected time slot has already passed for today. Please choose an upcoming slot.");
       return;
     }
 
@@ -1859,23 +1889,79 @@ export function BookingWizard({
             </span>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
               {TIME_SLOTS.map((slot) => {
-                const isSelected = preferredSlot === slot.label;
+                const isBlocked = isSlotBlockedForDate(slot.startHour, dateOption, customDate);
+                const isSelected = preferredSlot === slot.label && !isBlocked;
                 return (
                   <button
                     key={slot.id}
                     type="button"
-                    onClick={() => setPreferredSlot(slot.label)}
-                    className={`flex items-center justify-between rounded-xl border px-2.5 py-1.5 text-left transition-all cursor-pointer ${
-                      isSelected
-                        ? isGlass ? "border-white bg-white text-slate-900 shadow-md font-bold" : "border-brand bg-brand text-brand-foreground shadow-md"
-                        : isGlass ? "border-white/20 bg-white/10 text-white hover:bg-white/20" : "border-border bg-surface/50 text-foreground hover:bg-surface"
+                    disabled={isBlocked}
+                    onClick={() => {
+                      if (!isBlocked) setPreferredSlot(slot.label);
+                    }}
+                    className={`flex items-center justify-between rounded-xl border px-2.5 py-1.5 text-left transition-all ${
+                      isBlocked
+                        ? isGlass
+                          ? "border-white/10 bg-white/5 text-white/35 cursor-not-allowed opacity-50"
+                          : "border-border/50 bg-muted/40 text-muted-foreground/50 cursor-not-allowed opacity-55"
+                        : isSelected
+                        ? isGlass
+                          ? "border-white bg-white text-slate-900 shadow-md font-bold cursor-pointer"
+                          : "border-brand bg-brand text-brand-foreground shadow-md cursor-pointer"
+                        : isGlass
+                        ? "border-white/20 bg-white/10 text-white hover:bg-white/20 cursor-pointer"
+                        : "border-border bg-surface/50 text-foreground hover:bg-surface cursor-pointer"
                     }`}
                   >
                     <div className="flex items-center gap-1.5 min-w-0">
-                      <Clock className={`size-3 shrink-0 ${isSelected ? (isGlass ? "text-slate-900" : "text-brand-foreground") : (isGlass ? "text-white/80" : "text-muted-foreground")}`} />
-                      <span className={`text-[11px] font-bold leading-tight ${isSelected ? (isGlass ? "text-slate-900" : "text-brand-foreground") : (isGlass ? "text-white" : "text-foreground")}`}>{slot.label}</span>
+                      <Clock
+                        className={`size-3 shrink-0 ${
+                          isBlocked
+                            ? "opacity-40"
+                            : isSelected
+                            ? isGlass
+                              ? "text-slate-900"
+                              : "text-brand-foreground"
+                            : isGlass
+                            ? "text-white/80"
+                            : "text-muted-foreground"
+                        }`}
+                      />
+                      <span
+                        className={`text-[11px] font-bold leading-tight ${
+                          isBlocked ? "line-through" : ""
+                        } ${
+                          isBlocked
+                            ? ""
+                            : isSelected
+                            ? isGlass
+                              ? "text-slate-900"
+                              : "text-brand-foreground"
+                            : isGlass
+                            ? "text-white"
+                            : "text-foreground"
+                        }`}
+                      >
+                        {slot.label}
+                      </span>
                     </div>
-                    {isSelected && <Check className={`size-3.5 shrink-0 stroke-[3] ${isGlass ? "text-slate-900" : "text-brand-foreground"}`} />}
+                    {isBlocked ? (
+                      <span
+                        className={`text-[9px] font-black uppercase tracking-wider shrink-0 ml-1 px-1.5 py-0.5 rounded ${
+                          isGlass ? "bg-white/10 text-white/60" : "bg-muted text-muted-foreground"
+                        }`}
+                      >
+                        Passed
+                      </span>
+                    ) : (
+                      isSelected && (
+                        <Check
+                          className={`size-3.5 shrink-0 stroke-[3] ${
+                            isGlass ? "text-slate-900" : "text-brand-foreground"
+                          }`}
+                        />
+                      )
+                    )}
                   </button>
                 );
               })}
