@@ -2043,24 +2043,6 @@ export function AdminDashboard({ onLock }: { onLock?: () => void } = {}) {
               {/* Secondary Filter & Stats Ribbon for Customers */}
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-3.5 shadow-sm">
                 <div className="flex flex-wrap items-center gap-2">
-                  {/* AMC Status Filter */}
-                  <div className="flex items-center gap-1.5 text-xs">
-                    <span className="font-bold text-muted-foreground text-[11px] uppercase tracking-wider">
-                      AMC Status:
-                    </span>
-                    <select
-                      value={amcStatusFilter}
-                      onChange={(e) => setAmcStatusFilter(e.target.value)}
-                      className="rounded-lg border border-border bg-surface px-2.5 py-1 text-xs font-semibold text-foreground focus:border-brand focus:outline-none"
-                    >
-                      <option value="all">All Statuses</option>
-                      <option value="Active">Active AMC</option>
-                      <option value="Expiring Soon">Expiring Soon</option>
-                      <option value="Expired">Expired</option>
-                      <option value="None">No AMC</option>
-                    </select>
-                  </div>
-
                   {/* AC Type Filter */}
                   <div className="flex items-center gap-1.5 text-xs">
                     <span className="font-bold text-muted-foreground text-[11px] uppercase tracking-wider">
@@ -2088,16 +2070,13 @@ export function AdminDashboard({ onLock }: { onLock?: () => void } = {}) {
                   <span className="rounded-lg bg-surface px-2.5 py-1 font-bold text-muted-foreground border border-border">
                     Total: <strong className="text-foreground">{customersList.length}</strong>
                   </span>
-                  <span className="rounded-lg bg-emerald-500/10 px-2.5 py-1 font-bold text-emerald-600 border border-emerald-500/20">
-                    AMC Holders: <strong className="text-foreground">{customers.filter((c) => c.amcStatus === "Active").length}</strong>
-                  </span>
                   <span className="rounded-lg bg-brand-soft px-2.5 py-1 font-black text-brand">
                     LTV: ₹{customersList.reduce((acc, c) => acc + (c.totalSpend || 0), 0).toLocaleString("en-IN")}
                   </span>
                 </div>
               </div>
 
-              {/* CRM Database Table (13 Fields) */}
+              {/* CRM Database Table */}
               <div className="rounded-2xl border border-border bg-card shadow-sm overflow-hidden">
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs text-foreground">
@@ -2110,15 +2089,14 @@ export function AdminDashboard({ onLock }: { onLock?: () => void } = {}) {
                         <th className="px-4 py-3">5. Location (GPS)</th>
                         <th className="px-4 py-3">6. AC Type &amp; Units</th>
                         <th className="px-4 py-3">7. Previous Services</th>
-                        <th className="px-4 py-3">8. AMC Status</th>
-                        <th className="px-4 py-3">9. Booking History</th>
+                        <th className="px-4 py-3">8. Booking History</th>
                         <th className="px-4 py-3 text-right">Actions</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-border/60">
                       {customersList.length === 0 ? (
                         <tr>
-                          <td colSpan={10} className="px-4 py-8 text-center text-muted-foreground">
+                          <td colSpan={9} className="px-4 py-8 text-center text-muted-foreground">
                             No customers found matching this filter criteria.
                           </td>
                         </tr>
@@ -2218,29 +2196,7 @@ export function AdminDashboard({ onLock }: { onLock?: () => void } = {}) {
                                 </div>
                               </td>
 
-                              {/* 8. AMC Status */}
-                              <td className="px-4 py-3.5 whitespace-nowrap">
-                                <span
-                                  className={`rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wide border ${
-                                    isAmcActive
-                                      ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/30"
-                                      : isAmcExpiring
-                                      ? "bg-amber-500/10 text-amber-600 border-amber-500/30"
-                                      : isAmcExpired
-                                      ? "bg-red-500/10 text-red-600 border-red-500/30"
-                                      : "bg-surface text-muted-foreground border-border"
-                                  }`}
-                                >
-                                  {c.amcStatus}
-                                </span>
-                                {c.amcPlan && (
-                                  <div className="text-[10px] text-muted-foreground font-medium mt-0.5 truncate max-w-[130px]">
-                                    {c.amcPlan}
-                                  </div>
-                                )}
-                              </td>
-
-                              {/* 9. Booking History (Count & Drilldown) */}
+                              {/* 8. Booking History (Count & Drilldown) */}
                               <td className="px-4 py-3.5 whitespace-nowrap">
                                 <button
                                   type="button"
@@ -3643,19 +3599,6 @@ export function AdminDashboard({ onLock }: { onLock?: () => void } = {}) {
                   <span className="font-mono text-xs font-black text-brand rounded-md bg-brand-soft px-2 py-0.5 border border-brand/20">
                     {selectedCustomer.id}
                   </span>
-                  <span
-                    className={`rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wide border ${
-                      selectedCustomer.amcStatus === "Active"
-                        ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/30"
-                        : selectedCustomer.amcStatus === "Expiring Soon"
-                        ? "bg-amber-500/10 text-amber-600 border-amber-500/30"
-                        : selectedCustomer.amcStatus === "Expired"
-                        ? "bg-red-500/10 text-red-600 border-red-500/30"
-                        : "bg-surface text-muted-foreground border-border"
-                    }`}
-                  >
-                    AMC: {selectedCustomer.amcStatus}
-                  </span>
                 </div>
                 <h2 className="text-xl font-black text-foreground mt-1.5">{selectedCustomer.name}</h2>
                 <p className="text-xs text-muted-foreground">{selectedCustomer.email}</p>
@@ -3715,10 +3658,10 @@ export function AdminDashboard({ onLock }: { onLock?: () => void } = {}) {
                 </div>
               </div>
 
-              {/* Card 2: HVAC Equipment & AMC */}
+              {/* Card 2: HVAC Equipment */}
               <div className="rounded-2xl border border-border bg-surface/40 p-4 space-y-2">
                 <span className="text-[10px] font-black uppercase tracking-wider text-muted-foreground block flex items-center gap-1.5">
-                  <ShieldCheck className="size-3.5 text-brand" /> AC Equipment &amp; AMC Status
+                  <ShieldCheck className="size-3.5 text-brand" /> AC Equipment Details
                 </span>
                 <div className="flex items-center gap-2">
                   <span className="font-bold text-foreground">AC Type:</span>
