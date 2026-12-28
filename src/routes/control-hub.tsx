@@ -532,6 +532,8 @@ export function AdminDashboard({ onLock }: { onLock?: () => void } = {}) {
     "Hello {name}! ❄️ Greetings from *EGS INDIA (Expert Goods & Services)*.\n\nKeep your AC running cool & energy-efficient! Book our Deep Power Jet Service or Repair with 90-minute doorstep arrival & 30-day warranty.\n\n📞 Call/WhatsApp: +91 98956 88833\n🌐 Book Online: https://www.egsindia.in"
   );
   const [broadcastImageDataUrl, setBroadcastImageDataUrl] = useState<string | null>(null);
+  const [broadcastImageBlob, setBroadcastImageBlob] = useState<Blob | null>(null);
+  const [broadcastImageFile, setBroadcastImageFile] = useState<File | null>(null);
   const [broadcastImageUrl, setBroadcastImageUrl] = useState<string>("");
   const [broadcastSentIds, setBroadcastSentIds] = useState<Record<string, boolean>>({});
   const [broadcastToast, setBroadcastToast] = useState<string | null>(null);
@@ -569,27 +571,14 @@ export function AdminDashboard({ onLock }: { onLock?: () => void } = {}) {
     return text;
   };
 
-  const copyBroadcastImageToClipboard = async (): Promise<boolean> => {
-    if (!broadcastImageDataUrl || typeof window === "undefined") return false;
+  const copyBroadcastImageToClipboard = (): boolean => {
+    if (!broadcastImageBlob || typeof window === "undefined") return false;
     try {
-      const img = new Image();
-      img.crossOrigin = "anonymous";
-      await new Promise<void>((resolve, reject) => {
-        img.onload = () => resolve();
-        img.onerror = () => reject(new Error("Image load failed"));
-        img.src = broadcastImageDataUrl;
-      });
-      const canvas = document.createElement("canvas");
-      canvas.width = img.width;
-      canvas.height = img.height;
-      const ctx = canvas.getContext("2d");
-      if (!ctx) return false;
-      ctx.drawImage(img, 0, 0);
-      const blob = await new Promise<Blob | null>((resolve) =>
-        canvas.toBlob(resolve, "image/png")
-      );
-      if (blob && navigator.clipboard && typeof ClipboardItem !== "undefined") {
-        await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+      if (navigator.clipboard && typeof ClipboardItem !== "undefined") {
+        // Trigger synchronously inside the click gesture (do not await before window.open)
+        navigator.clipboard
+          .write([new ClipboardItem({ "image/png": broadcastImageBlob })])
+          .catch(() => {});
         return true;
       }
     } catch {
@@ -598,20 +587,43 @@ export function AdminDashboard({ onLock }: { onLock?: () => void } = {}) {
     return false;
   };
 
-  const sendBroadcastToCustomer = async (customer: Customer) => {
+  const sendBroadcastToCustomer = (customer: Customer) => {
     const phone = formatBroadcastPhone(customer.whatsapp || customer.mobile);
     if (!phone) return;
     const text = buildPersonalizedMessage(customer);
-    const copiedImg = await copyBroadcastImageToClipboard();
+    const copiedImg = copyBroadcastImageToClipboard();
     const url = `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
     window.open(url, "_blank", "noopener,noreferrer");
     setBroadcastSentIds((prev) => ({ ...prev, [customer.id]: true }));
     setBroadcastToast(
       copiedImg
-        ? `Opened WhatsApp for ${customer.name} & copied attached image (press Ctrl+V in WhatsApp to paste image!)`
+        ? `Opened WhatsApp for ${customer.name} & copied image! Press Ctrl+V inside WhatsApp to attach the image.`
         : `Opened WhatsApp message for ${customer.name}`
     );
-    setTimeout(() => setBroadcastToast(null), 4500);
+    setTimeout(() => setBroadcastToast(null), 5000);
+  };
+
+  const shareBroadcastWithImage = async (customer: Customer) => {
+    const text = buildPersonalizedMessage(customer);
+    if (
+      broadcastImageFile &&
+      typeof navigator !== "undefined" &&
+      navigator.share &&
+      navigator.canShare?.({ files: [broadcastImageFile] })
+    ) {
+      try {
+        await navigator.share({
+          files: [broadcastImageFile],
+          text,
+        });
+        setBroadcastSentIds((prev) => ({ ...prev, [customer.id]: true }));
+        setBroadcastToast(`Shared image + message for ${customer.name}`);
+        return;
+      } catch {
+        // Fallback to WhatsApp link + clipboard
+      }
+    }
+    sendBroadcastToCustomer(customer);
   };
 
   const stopAutoBroadcast = () => {
@@ -2597,9 +2609,25 @@ export function AdminDashboard({ onLock }: { onLock?: () => void } = {}) {
                           onChange={(e) => {
                             const file = e.target.files?.[0];
                             if (!file) return;
+                            setBroadcastImageFile(file);
                             const reader = new FileReader();
                             reader.onload = () => {
-                              setBroadcastImageDataUrl(String(reader.result || ""));
+                              const dataUrl = String(reader.result || "");
+                              setBroadcastImageDataUrl(dataUrl);
+                              // Pre-convert to PNG Blob so clipboard copy runs synchronously on Send click
+                              const img = new Image();
+                              img.onload = () => {
+                                const canvas = document.createElement("canvas");
+                                canvas.width = img.width;
+                                canvas.height = img.height;
+                                const ctx = canvas.getContext("2d");
+                                if (!ctx) return;
+                                ctx.drawImage(img, 0, 0);
+                                canvas.toBlob((blob) => {
+                                  if (blob) setBroadcastImageBlob(blob);
+                                }, "image/png");
+                              };
+                              img.src = dataUrl;
                             };
                             reader.readAsDataURL(file);
                           }}
@@ -2629,11 +2657,11 @@ export function AdminDashboard({ onLock }: { onLock?: () => void } = {}) {
                           <p className="text-[11px] text-muted-foreground">
                             When you click Send, this image is automatically copied to your clipboard — just press <strong>Ctrl+V</strong> inside WhatsApp to attach it!
                           </p>
-                          <div className="flex items-center gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
                             <button
                               type="button"
-                              onClick={async () => {
-                                const ok = await copyBroadcastImageToClipboard();
+                              onClick={() => {
+                                const ok = copyBroadcastImageToClipboard();
                                 setBroadcastToast(
                                   ok
                                     ? "Image copied to clipboard! Press Ctrl+V in WhatsApp."
@@ -2645,9 +2673,25 @@ export function AdminDashboard({ onLock }: { onLock?: () => void } = {}) {
                               <Copy className="size-3" />
                               <span>Copy Image</span>
                             </button>
+                            {broadcastRecipients[0] &&
+                              typeof navigator !== "undefined" &&
+                              "share" in navigator && (
+                                <button
+                                  type="button"
+                                  onClick={() => shareBroadcastWithImage(broadcastRecipients[0])}
+                                  className="inline-flex items-center gap-1 rounded-md border border-[#25D366]/30 bg-[#25D366]/10 px-2.5 py-1 text-[11px] font-bold text-[#15803d] hover:bg-[#25D366]/20 cursor-pointer"
+                                >
+                                  <Share2 className="size-3" />
+                                  <span>Share File + Text</span>
+                                </button>
+                              )}
                             <button
                               type="button"
-                              onClick={() => setBroadcastImageDataUrl(null)}
+                              onClick={() => {
+                                setBroadcastImageDataUrl(null);
+                                setBroadcastImageBlob(null);
+                                setBroadcastImageFile(null);
+                              }}
                               className="inline-flex items-center gap-1 rounded-md border border-rose-500/30 bg-rose-500/10 px-2.5 py-1 text-[11px] font-bold text-rose-600 hover:bg-rose-500/20 cursor-pointer"
                             >
                               <Trash2 className="size-3" />
