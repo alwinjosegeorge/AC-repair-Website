@@ -485,7 +485,7 @@ const SERVICE_HUBS = [
 ];
 
 export function AdminDashboard({ onLock }: { onLock?: () => void } = {}) {
-  const [activeSection, setActiveSection] = useState<AdminSection>("new-bookings");
+  const [activeSection, setActiveSection] = useState<AdminSection>("all-bookings");
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [technicians, setTechnicians] = useState<Technician[]>([]);
   const [amcContracts, setAmcContracts] = useState<AMCContract[]>([]);
@@ -1038,18 +1038,25 @@ export function AdminDashboard({ onLock }: { onLock?: () => void } = {}) {
         list = bookings;
     }
 
-    return list.filter((b) => {
-      const matchSearch =
-        searchQuery === "" ||
-        b.customerName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        b.phone.includes(searchQuery) ||
-        b.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        b.serviceName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        b.city.toLowerCase().includes(searchQuery.toLowerCase());
+    return list
+      .filter((b) => {
+        const matchSearch =
+          searchQuery === "" ||
+          b.customerName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          b.phone.includes(searchQuery) ||
+          b.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          b.serviceName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          b.city.toLowerCase().includes(searchQuery.toLowerCase());
 
-      const matchCity = cityFilter === "all" || b.city === cityFilter;
-      return matchSearch && matchCity;
-    });
+        const matchCity = cityFilter === "all" || b.city === cityFilter;
+        return matchSearch && matchCity;
+      })
+      .sort((a, b) => {
+        const aUnread = a.status === "NEW" ? 0 : 1;
+        const bUnread = b.status === "NEW" ? 0 : 1;
+        if (aUnread !== bUnread) return aUnread - bUnread;
+        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+      });
   }, [bookings, activeSection, statusFilter, searchQuery, cityFilter]);
 
   // Filtered Customers CRM list
@@ -1671,10 +1678,14 @@ export function AdminDashboard({ onLock }: { onLock?: () => void } = {}) {
                         </td>
                       </tr>
                     ) : (
-                      currentSectionBookings.map((b) => (
+                      currentSectionBookings.map((b) => {
+                        const isUnread = b.status === "NEW";
+                        return (
                         <tr
                           key={b.id}
-                          className="hover:bg-surface/50 transition-colors cursor-pointer"
+                          className={`hover:bg-surface/50 transition-colors cursor-pointer ${
+                            isUnread ? "bg-card" : "bg-surface/25 opacity-75"
+                          }`}
                           onClick={() => setSelectedBooking(b)}
                         >
                           <td className="px-4 py-3.5 font-black text-brand whitespace-nowrap">{b.id}</td>
@@ -1723,71 +1734,27 @@ export function AdminDashboard({ onLock }: { onLock?: () => void } = {}) {
                           <td className="px-4 py-3.5 font-black text-foreground">
                             {b.estimatedAmount > 0 ? `₹${b.estimatedAmount}` : "Quote"}
                           </td>
-                          <td className="px-4 py-3.5 text-right space-x-1.5" onClick={(e) => e.stopPropagation()}>
-                            {/* Advance Status button */}
-                            {b.status !== "PAYMENT RECEIVED" && b.status !== "CANCELLED" && (
+                          <td className="px-4 py-3.5 text-right space-x-1.5 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                            {/* Mark as Read / Read toggle button */}
+                            {b.status === "NEW" ? (
                               <button
                                 type="button"
-                                onClick={() => advanceStatus(b)}
-                                className="inline-flex items-center gap-1 rounded-lg bg-brand-soft border border-brand/20 px-2.5 py-1 text-[11px] font-bold text-brand hover:bg-brand/20 cursor-pointer"
-                                title="Advance to next workflow status"
+                                onClick={() => handleStatusChange(b.id, "CONTACTED")}
+                                className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 px-3 py-1.5 text-[11px] font-bold text-white shadow-sm cursor-pointer transition-all active:scale-95"
+                                title="Mark this order as Read"
                               >
-                                <span>Advance</span>
-                                <ArrowRight className="size-3" />
+                                <Check className="size-3.5" />
+                                <span>Mark as Read</span>
                               </button>
-                            )}
-
-                            {/* Official GST Tax Invoice & 30-Day Guarantee Button */}
-                            <button
-                              type="button"
-                              onClick={() => {
-                                const inv =
-                                  getInvoiceByNumber(`INV-2026-${b.id.replace(/\D/g, "")}`) ||
-                                  generateInvoiceForBooking(b);
-                                setSelectedInvoice(inv);
-                              }}
-                              className="inline-flex items-center gap-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 px-2 py-1 text-[11px] font-bold text-emerald-600 hover:bg-emerald-500/25 cursor-pointer shadow-xs active:scale-95"
-                              title="Generate & View Official GST Tax Invoice & 30-Day Warranty"
-                            >
-                              <FileCheck2 className="size-3" />
-                              <span>Invoice</span>
-                            </button>
-
-                            {/* Official Quotation / Contract button if quotation request or AMC */}
-                            {(activeSection === "quotation-requests" || b.serviceCategory === "ac-amc") && (
+                            ) : (
                               <button
                                 type="button"
-                                onClick={() => {
-                                  const matchingContract = amcContracts.find(
-                                    (c) => c.phone === b.phone || c.customerName === b.customerName
-                                  );
-                                  const contractToView: AMCContract = matchingContract || {
-                                    id: `amc-quot-${b.id}`,
-                                    contractNo: `AMC-2026-${b.id.replace(/\D/g, "") || "901"}`,
-                                    amcStartDate: new Date().toISOString().split("T")[0],
-                                    amcEndDate: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString().split("T")[0],
-                                    customerName: b.customerName,
-                                    phone: b.phone,
-                                    whatsapp: b.whatsappNumber || b.phone,
-                                    email: b.email,
-                                    city: b.city,
-                                    address: b.address || b.area,
-                                    numberOfUnits: typeof b.unitCount === "number" ? b.unitCount : parseInt(String(b.unitCount)) || 2,
-                                    serviceFrequency: "3 Services / Year (Once in 4 Months)",
-                                    servicesIncluded: 3,
-                                    servicesCompleted: 0,
-                                    planName: "Comprehensive Annual HVAC Protection",
-                                    amount: b.estimatedAmount > 0 ? b.estimatedAmount : 4999,
-                                    status: "active",
-                                    notes: b.issueDescription,
-                                  };
-                                  setSelectedAMCModalContract({ contract: contractToView, type: "quotation" });
-                                }}
-                                className="inline-flex items-center gap-1 rounded-lg bg-blue-500/15 border border-blue-500/30 px-2 py-1 text-[11px] font-bold text-blue-600 hover:bg-blue-500/25 cursor-pointer"
-                                title="Generate & Send Official AMC Quotation"
+                                onClick={() => handleStatusChange(b.id, "NEW")}
+                                className="inline-flex items-center gap-1 rounded-lg bg-surface border border-border px-2.5 py-1.5 text-[11px] font-bold text-muted-foreground hover:text-foreground cursor-pointer transition-all"
+                                title="Already read — click to mark as Unread"
                               >
-                                <FileText className="size-3" />
-                                <span>Quote</span>
+                                <CheckCircle2 className="size-3.5 text-emerald-600" />
+                                <span>Read</span>
                               </button>
                             )}
 
@@ -1796,14 +1763,15 @@ export function AdminDashboard({ onLock }: { onLock?: () => void } = {}) {
                               href={generateAdminToCustomerWhatsAppURL(b, b.status)}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 rounded-lg bg-[#25D366]/15 border border-[#25D366]/30 px-2 py-1 text-[11px] font-bold text-[#25D366] hover:bg-[#25D366]/25"
+                              className="inline-flex items-center gap-1 rounded-lg bg-[#25D366]/15 border border-[#25D366]/30 px-2 py-1.5 text-[11px] font-bold text-[#25D366] hover:bg-[#25D366]/25"
                               title="Send WhatsApp status notification"
                             >
-                              <MessageSquare className="size-3 fill-current" />
+                              <MessageSquare className="size-3.5 fill-current" />
                             </a>
                           </td>
                         </tr>
-                      ))
+                        );
+                      })
                     )}
                   </tbody>
                 </table>
