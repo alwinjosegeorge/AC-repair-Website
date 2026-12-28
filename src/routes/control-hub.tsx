@@ -1697,55 +1697,64 @@ export function AdminDashboard({ onLock }: { onLock?: () => void } = {}) {
                           key={b.id}
                           className={`transition-colors cursor-pointer ${
                             isUnread
-                              ? "bg-blue-50/95 hover:bg-blue-100/85"
+                              ? "bg-brand text-white hover:bg-brand/95"
                               : "bg-card hover:bg-surface/60 opacity-75"
                           }`}
                           onClick={() => setSelectedBooking(b)}
                         >
-                          <td className="px-4 py-3.5 font-black text-brand whitespace-nowrap">{b.id}</td>
+                          <td className={`px-4 py-3.5 font-black whitespace-nowrap ${isUnread ? "text-white" : "text-brand"}`}>{b.id}</td>
 
                           {/* Website Booking Submission Timestamp */}
                           <td className="px-4 py-3.5 whitespace-nowrap">
-                            <div className="font-bold text-foreground flex items-center gap-1.5">
-                              <Globe className="size-3.5 text-brand" />
+                            <div className={`font-bold flex items-center gap-1.5 ${isUnread ? "text-white" : "text-foreground"}`}>
+                              <Globe className={`size-3.5 ${isUnread ? "text-white" : "text-brand"}`} />
                               <span>{formatDateTime(b.createdAt).date}</span>
                             </div>
-                            <div className="text-[11px] font-mono text-muted-foreground mt-0.5">
+                            <div className={`text-[11px] font-mono mt-0.5 ${isUnread ? "text-white/80" : "text-muted-foreground"}`}>
                               🕒 {formatDateTime(b.createdAt).time}
                             </div>
                           </td>
 
                           <td className="px-4 py-3.5">
-                            <div className="font-bold text-foreground">{b.customerName}</div>
-                            <div className="text-[11px] text-muted-foreground">{b.phone}</div>
+                            <div className={`font-bold ${isUnread ? "text-white" : "text-foreground"}`}>{b.customerName}</div>
+                            <div className={`text-[11px] ${isUnread ? "text-white/80" : "text-muted-foreground"}`}>{b.phone}</div>
                           </td>
                           <td className="px-4 py-3.5">
-                            <div className="font-medium text-foreground">{b.serviceName}</div>
-                            <div className="text-[11px] text-muted-foreground">
+                            <div className={`font-medium ${isUnread ? "text-white" : "text-foreground"}`}>{b.serviceName}</div>
+                            <div className={`text-[11px] ${isUnread ? "text-white/80" : "text-muted-foreground"}`}>
                               {b.acType} ({b.unitCount} {b.unitCount === "1" ? "Unit" : "Units"})
                             </div>
                           </td>
 
                           {/* Exact Service Date & Time Slot (No Tomorrow / Upcoming Monday) */}
                           <td className="px-4 py-3.5 whitespace-nowrap">
-                            <div className="font-extrabold text-foreground flex items-center gap-1.5">
-                              <Calendar className="size-3.5 text-emerald-600" />
+                            <div className={`font-extrabold flex items-center gap-1.5 ${isUnread ? "text-white" : "text-foreground"}`}>
+                              <Calendar className={`size-3.5 ${isUnread ? "text-white" : "text-emerald-600"}`} />
                               <span>{formatDisplayDate(b.preferredDate, b.createdAt)}</span>
                             </div>
-                            <div className="text-[11px] font-semibold text-muted-foreground mt-0.5 flex items-center gap-1">
-                              <Clock className="size-3 text-amber-500" />
+                            <div className={`text-[11px] font-semibold mt-0.5 flex items-center gap-1 ${isUnread ? "text-white/80" : "text-muted-foreground"}`}>
+                              <Clock className={`size-3 ${isUnread ? "text-white" : "text-amber-500"}`} />
                               <span>{b.preferredSlot || "Morning Slot"}</span>
                             </div>
                           </td>
 
                           <td className="px-4 py-3.5">
-                            <div className="font-medium text-foreground">{b.city}</div>
-                            <div className="text-[11px] text-muted-foreground truncate max-w-[120px]">
+                            <div className={`font-medium ${isUnread ? "text-white" : "text-foreground"}`}>{b.city}</div>
+                            <div className={`text-[11px] truncate max-w-[120px] ${isUnread ? "text-white/80" : "text-muted-foreground"}`}>
                               {b.area || b.address}
                             </div>
                           </td>
-                          <td className="px-4 py-3.5">{renderStatusBadge(b.status)}</td>
-                          <td className="px-4 py-3.5 font-black text-foreground">
+                          <td className="px-4 py-3.5">
+                            {isUnread ? (
+                              <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-0.5 text-[11px] font-black text-brand shadow-xs">
+                                <span className="size-1.5 rounded-full bg-brand animate-pulse" />
+                                NEW
+                              </span>
+                            ) : (
+                              renderStatusBadge(b.status)
+                            )}
+                          </td>
+                          <td className={`px-4 py-3.5 font-black ${isUnread ? "text-white" : "text-foreground"}`}>
                             {b.estimatedAmount > 0 ? `₹${b.estimatedAmount}` : "Quote"}
                           </td>
                           <td className="px-4 py-3.5 text-right space-x-1.5 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
@@ -1754,7 +1763,7 @@ export function AdminDashboard({ onLock }: { onLock?: () => void } = {}) {
                               <button
                                 type="button"
                                 onClick={() => handleStatusChange(b.id, "CONTACTED")}
-                                className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 px-3 py-1.5 text-[11px] font-bold text-white shadow-sm cursor-pointer transition-all active:scale-95"
+                                className="inline-flex items-center gap-1.5 rounded-lg bg-white hover:bg-white/90 px-3 py-1.5 text-[11px] font-black text-brand shadow-sm cursor-pointer transition-all active:scale-95"
                                 title="Mark this order as Read"
                               >
                                 <Check className="size-3.5" />
@@ -1777,7 +1786,11 @@ export function AdminDashboard({ onLock }: { onLock?: () => void } = {}) {
                               href={generateAdminToCustomerWhatsAppURL(b, b.status)}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 rounded-lg bg-[#25D366]/15 border border-[#25D366]/30 px-2 py-1.5 text-[11px] font-bold text-[#25D366] hover:bg-[#25D366]/25"
+                              className={`inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-bold transition-colors ${
+                                isUnread
+                                  ? "bg-white text-[#15803d] hover:bg-white/90 shadow-sm"
+                                  : "bg-[#25D366]/15 border border-[#25D366]/30 text-[#25D366] hover:bg-[#25D366]/25"
+                              }`}
                               title="Send WhatsApp status notification"
                             >
                               <MessageSquare className="size-3.5 fill-current" />
