@@ -33,6 +33,7 @@ import { Footer } from "@/components/Footer";
 import { BookingWizard } from "@/components/BookingWizard";
 import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 import { ScrollReveal } from "@/components/ScrollReveal";
+import { getCustomServiceAreas, syncServiceAreasWithDatabase, ServiceAreaEntry } from "@/lib/store";
 import { EGS_CALL_NUMBER, EGS_WHATSAPP_NUMBER } from "@/lib/store";
 import {
   captureTrackingParams,
@@ -1006,6 +1007,27 @@ function RegionalHubsDirectory() {
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(true);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [customAreas, setCustomAreas] = useState<ServiceAreaEntry[]>([]);
+
+  useEffect(() => {
+    const loadAreas = () => setCustomAreas(getCustomServiceAreas());
+    loadAreas();
+    syncServiceAreasWithDatabase().then(loadAreas).catch(() => {});
+    window.addEventListener("egs_service_areas_updated", loadAreas);
+    return () => window.removeEventListener("egs_service_areas_updated", loadAreas);
+  }, []);
+
+  const allBranches = [
+    ...REGIONAL_BRANCHES_DATA,
+    ...customAreas
+      .filter((ca) => !REGIONAL_BRANCHES_DATA.some((rb) => rb.city.toLowerCase() === ca.city.toLowerCase()))
+      .map((ca) => ({
+        city: ca.city,
+        tag: ca.tag || "Regional Service Hub",
+        isHQ: false,
+        coverage: `${ca.coverage.join(", ")}${ca.pincodes ? ` (PIN: ${ca.pincodes})` : ""}`,
+      })),
+  ];
 
   const checkScroll = () => {
     const el = scrollRef.current;
@@ -1017,7 +1039,7 @@ function RegionalHubsDirectory() {
     if (card) {
       const cardWidth = card.clientWidth + 16;
       const index = Math.round(el.scrollLeft / cardWidth);
-      setActiveIndex(Math.min(Math.max(index, 0), REGIONAL_BRANCHES_DATA.length - 1));
+      setActiveIndex(Math.min(Math.max(index, 0), allBranches.length - 1));
     }
   };
 
@@ -1115,7 +1137,7 @@ function RegionalHubsDirectory() {
             ref={scrollRef}
             className="flex gap-4 sm:gap-6 overflow-x-auto snap-x snap-mandatory scrollbar-none py-3 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0 scroll-smooth"
           >
-            {REGIONAL_BRANCHES_DATA.map((branch) => (
+            {allBranches.map((branch) => (
               <div
                 key={branch.city}
                 className={`w-[85vw] max-w-[340px] sm:w-[360px] md:w-[380px] lg:w-[calc(33.333%-16px)] shrink-0 snap-start rounded-3xl border p-6 sm:p-7 flex flex-col justify-between transition-all duration-300 hover:shadow-xl bg-card ${

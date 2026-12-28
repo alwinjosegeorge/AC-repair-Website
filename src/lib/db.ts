@@ -412,6 +412,7 @@ export interface DatabaseSnapshot {
   technicians?: Technician[];
   amcContracts?: import("./store").AMCContract[];
   transactions?: import("./store").PaymentTransaction[];
+  serviceAreas?: import("./store").ServiceAreaEntry[];
 }
 
 /**
@@ -424,12 +425,13 @@ export async function fetchDatabaseSnapshot(limit = 250): Promise<DatabaseSnapsh
   }
 
   try {
-    const [bookingRows, customerRows, techRows, amcRows, paymentRows] = await Promise.all([
+    const [bookingRows, customerRows, techRows, amcRows, paymentRows, hubRows] = await Promise.all([
       sql.query(`SELECT * FROM bookings ORDER BY created_at DESC LIMIT $1;`, [limit]),
       sql.query(`SELECT * FROM customers ORDER BY created_at DESC LIMIT $1;`, [limit]),
       sql.query(`SELECT * FROM technicians ORDER BY rating DESC, name ASC;`),
       sql.query(`SELECT * FROM amc_contracts ORDER BY created_at DESC LIMIT $1;`, [limit]),
       sql.query(`SELECT * FROM payment_transactions ORDER BY created_at DESC LIMIT $1;`, [limit]),
+      sql.query(`SELECT * FROM regional_hubs WHERE id LIKE 'custom-hub-%' ORDER BY created_at DESC;`),
     ]);
 
     const bookings: Booking[] = Array.isArray(bookingRows)
@@ -564,6 +566,36 @@ export async function fetchDatabaseSnapshot(limit = 250): Promise<DatabaseSnapsh
         }))
       : [];
 
+    const serviceAreas: import("./store").ServiceAreaEntry[] = Array.isArray(hubRows)
+      ? hubRows.map((r: any) => {
+          let parsedMeta: any = {};
+          try {
+            if (typeof r.coverage === "string" && r.coverage.startsWith("{")) {
+              parsedMeta = JSON.parse(r.coverage);
+            }
+          } catch {
+            parsedMeta = {};
+          }
+          const coverageList: string[] = Array.isArray(parsedMeta.coverage)
+            ? parsedMeta.coverage
+            : typeof r.coverage === "string" && !r.coverage.startsWith("{")
+            ? r.coverage.split(",").map((s: string) => s.trim()).filter(Boolean)
+            : [];
+          return {
+            id: r.id,
+            city: r.name || "",
+            tag: r.tag || "Regional Service Hub",
+            state: parsedMeta.state || "Kerala",
+            coverage: coverageList,
+            pincodes: parsedMeta.pincodes || "",
+            head: parsedMeta.head || "EGS Regional Desk",
+            phone: r.phone || "+91 98956 88833",
+            activeTechs: Number(parsedMeta.activeTechs || 4),
+            isCustom: true,
+          };
+        })
+      : [];
+
     return {
       ok: true,
       bookings,
@@ -571,9 +603,97 @@ export async function fetchDatabaseSnapshot(limit = 250): Promise<DatabaseSnapsh
       technicians,
       amcContracts,
       transactions,
+      serviceAreas,
     };
   } catch (err) {
     console.error("Failed to fetch database snapshot from Neon DB:", err);
     return { ok: false };
+  }
+}
+
+export async function fetchCustomServiceAreasFromDatabase(): Promise<{
+  ok: boolean;
+  areas: import("./store").ServiceAreaEntry[];
+}> {
+  if (!DATABASE_URL) return { ok: false, areas: [] };
+  try {
+    const rows = await sql.query(
+      `SELECT * FROM regional_hubs WHERE id LIKE 'custom-hub-%' ORDER BY created_at DESC;`
+    );
+    const areas: import("./store").ServiceAreaEntry[] = Array.isArray(rows)
+      ? rows.map((r: any) => {
+          let parsedMeta: any = {};
+          try {
+            if (typeof r.coverage === "string" && r.coverage.startsWith("{")) {
+              parsedMeta = JSON.parse(r.coverage);
+            }
+          } catch {
+            parsedMeta = {};
+          }
+          const coverageList: string[] = Array.isArray(parsedMeta.coverage)
+            ? parsedMeta.coverage
+            : typeof r.coverage === "string" && !r.coverage.startsWith("{")
+            ? r.coverage.split(",").map((s: string) => s.trim()).filter(Boolean)
+            : [];
+          return {
+            id: r.id,
+            city: r.name || "",
+            tag: r.tag || "Regional Service Hub",
+            state: parsedMeta.state || "Kerala",
+            coverage: coverageList,
+            pincodes: parsedMeta.pincodes || "",
+            head: parsedMeta.head || "EGS Regional Desk",
+            phone: r.phone || "+91 98956 88833",
+            activeTechs: Number(parsedMeta.activeTechs || 4),
+            isCustom: true,
+          };
+        })
+      : [];
+    return { ok: true, areas };
+  } catch (err) {
+    console.error("Failed to fetch custom service areas from Neon DB:", err);
+    return { ok: false, areas: [] };
+  }
+}
+
+export async function insertServiceAreaToDatabase(
+  area: import("./store").ServiceAreaEntry
+): Promise<{ ok: boolean; error?: string }> {
+  if (!DATABASE_URL) return { ok: false, error: "DATABASE_URL not configured" };
+  try {
+    const payload = JSON.stringify({
+      state: area.state,
+      coverage: area.coverage,
+      pincodes: area.pincodes,
+      head: area.head,
+      activeTechs: area.activeTechs,
+    });
+    await sql.query(
+      `INSERT INTO regional_hubs (id, name, tag, coverage, is_hq, phone)
+       VALUES ($1, $2, $3, $4, FALSE, $5)
+       ON CONFLICT (id) DO UPDATE SET
+         name = EXCLUDED.name,
+         tag = EXCLUDED.tag,
+         coverage = EXCLUDED.coverage,
+         phone = EXCLUDED.phone;`,
+      [area.id, area.city, area.tag, payload, area.phone]
+    );
+    return { ok: true };
+  } catch (err: any) {
+    console.error("Failed to insert service area to Neon DB:", err);
+    return { ok: false, error: err?.message || String(err) };
+  }
+}
+
+export async function deleteServiceAreaFromDatabase(
+  id: string
+): Promise<{ ok: boolean; error?: string }> {
+  if (!DATABASE_URL) return { ok: false, error: "DATABASE_URL not configured" };
+  try {
+    await sql.query(`DELETE FROM regional_hubs WHERE id = $1;`, [id]);
+    return { ok: true };
+  } catch (err: any) {
+    console.error("Failed to delete service area from Neon DB:", err);
+    return { ok: false, error: err?.message || String(err) };
   }
 }

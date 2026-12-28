@@ -1,6 +1,13 @@
+import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Phone, Mail, MapPin, ShieldCheck, Clock, Award } from "lucide-react";
-import { EGS_CALL_NUMBER, EGS_WHATSAPP_NUMBER } from "../lib/store";
+import {
+  EGS_CALL_NUMBER,
+  EGS_WHATSAPP_NUMBER,
+  getCustomServiceAreas,
+  syncServiceAreasWithDatabase,
+  ServiceAreaEntry,
+} from "../lib/store";
 
 const REGIONAL_HUBS = [
   { name: "Kollam", isHQ: true },
@@ -16,6 +23,22 @@ const REGIONAL_HUBS = [
 
 export function Footer() {
   const currentYear = new Date().getFullYear();
+  const [customAreas, setCustomAreas] = useState<ServiceAreaEntry[]>([]);
+
+  useEffect(() => {
+    const loadAreas = () => setCustomAreas(getCustomServiceAreas());
+    loadAreas();
+    syncServiceAreasWithDatabase().then(loadAreas).catch(() => {});
+    window.addEventListener("egs_service_areas_updated", loadAreas);
+    return () => window.removeEventListener("egs_service_areas_updated", loadAreas);
+  }, []);
+
+  const allFooterHubs = [
+    ...REGIONAL_HUBS,
+    ...customAreas
+      .filter((ca) => !REGIONAL_HUBS.some((h) => h.name.toLowerCase() === ca.city.toLowerCase()))
+      .map((ca) => ({ name: ca.city, isHQ: false })),
+  ];
 
   return (
     <footer className="mt-20 border-t border-border bg-[oklch(0.20_0.07_265)] px-4 pt-16 pb-32 sm:pb-16 text-background md:px-8">
@@ -99,7 +122,7 @@ export function Footer() {
             </div>
             
             <div className="mt-4 grid grid-cols-2 gap-1.5">
-              {REGIONAL_HUBS.map((hub) => (
+              {allFooterHubs.map((hub) => (
                 <Link
                   key={hub.name}
                   to="/service-areas"

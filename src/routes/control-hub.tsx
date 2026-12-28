@@ -45,6 +45,10 @@ import {
   generateTaxInvoiceWhatsAppURL,
   formatDisplayDate,
   formatDateTime,
+  ServiceAreaEntry,
+  getCustomServiceAreas,
+  saveCustomServiceArea,
+  deleteCustomServiceArea,
 } from "@/lib/store";
 import { pingDatabaseKeepAlive } from "@/lib/db";
 import {
@@ -490,6 +494,15 @@ export function AdminDashboard({ onLock }: { onLock?: () => void } = {}) {
   const [technicians, setTechnicians] = useState<Technician[]>([]);
   const [amcContracts, setAmcContracts] = useState<AMCContract[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
+  const [customServiceAreas, setCustomServiceAreas] = useState<ServiceAreaEntry[]>([]);
+  const [showAddAreaForm, setShowAddAreaForm] = useState(false);
+  const [newAreaCity, setNewAreaCity] = useState("");
+  const [newAreaState, setNewAreaState] = useState("Kerala");
+  const [newAreaTag, setNewAreaTag] = useState("Regional Service Hub");
+  const [newAreaLocalities, setNewAreaLocalities] = useState("");
+  const [newAreaPincodes, setNewAreaPincodes] = useState("");
+  const [newAreaManager, setNewAreaManager] = useState("");
+  const [newAreaPhone, setNewAreaPhone] = useState("+91 98956 88833");
 
   // Filters & Selected State
   const [searchQuery, setSearchQuery] = useState("");
@@ -794,6 +807,7 @@ export function AdminDashboard({ onLock }: { onLock?: () => void } = {}) {
     setCustomers(getCustomers());
     setTransactions(getTransactions());
     setInvoices(getInvoices());
+    setCustomServiceAreas(getCustomServiceAreas());
   };
 
   useEffect(() => {
@@ -816,6 +830,7 @@ export function AdminDashboard({ onLock }: { onLock?: () => void } = {}) {
     window.addEventListener("egs_amc_updated", handleUpdate);
     window.addEventListener("egs_transactions_updated", handleUpdate);
     window.addEventListener("egs_invoices_updated", handleUpdate);
+    window.addEventListener("egs_service_areas_updated", handleUpdate);
     return () => {
       clearInterval(keepAliveTimer);
       window.removeEventListener("egs_bookings_updated", handleUpdate);
@@ -823,6 +838,7 @@ export function AdminDashboard({ onLock }: { onLock?: () => void } = {}) {
       window.removeEventListener("egs_amc_updated", handleUpdate);
       window.removeEventListener("egs_transactions_updated", handleUpdate);
       window.removeEventListener("egs_invoices_updated", handleUpdate);
+      window.removeEventListener("egs_service_areas_updated", handleUpdate);
     };
   }, []);
 
@@ -2947,8 +2963,227 @@ export function AdminDashboard({ onLock }: { onLock?: () => void } = {}) {
 
           {/* VIEW: SERVICE AREAS & REGIONAL HUBS */}
           {activeSection === "service-areas" && (
-            <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-              {SERVICE_HUBS.map((hub) => (
+            <div className="space-y-5">
+              {/* Top Action Bar */}
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm">
+                <div>
+                  <h2 className="text-sm font-black text-foreground">
+                    Active Service Hubs ({SERVICE_HUBS.length + customServiceAreas.length})
+                  </h2>
+                  <p className="text-xs text-muted-foreground">
+                    New service areas added here sync automatically to the live website, footer, and booking form.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowAddAreaForm((prev) => !prev)}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-brand hover:bg-brand/90 px-4 py-2 text-xs font-black text-brand-foreground shadow-sm cursor-pointer transition-all"
+                >
+                  <MapPin className="size-3.5" />
+                  <span>{showAddAreaForm ? "Close Form" : "+ Add New Service Area"}</span>
+                </button>
+              </div>
+
+              {/* Add New Service Area Form */}
+              {showAddAreaForm && (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!newAreaCity.trim()) return;
+                    const localities = newAreaLocalities
+                      .split(",")
+                      .map((s) => s.trim())
+                      .filter(Boolean);
+                    saveCustomServiceArea({
+                      city: newAreaCity.trim(),
+                      state: newAreaState.trim() || "Kerala",
+                      tag: newAreaTag.trim() || "Regional Service Hub",
+                      coverage: localities.length > 0 ? localities : [`${newAreaCity.trim()} Town`],
+                      pincodes: newAreaPincodes.trim() || "All Local PINs",
+                      head: newAreaManager.trim() || "EGS Regional Desk",
+                      phone: newAreaPhone.trim() || "+91 98956 88833",
+                      activeTechs: 4,
+                    });
+                    setNewAreaCity("");
+                    setNewAreaLocalities("");
+                    setNewAreaPincodes("");
+                    setNewAreaManager("");
+                    setShowAddAreaForm(false);
+                    loadData();
+                  }}
+                  className="rounded-2xl border border-brand/30 bg-card p-5 shadow-sm space-y-4"
+                >
+                  <h3 className="text-sm font-black text-foreground">Add New Service Area / Hub</h3>
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 text-xs">
+                    <div>
+                      <label className="font-bold text-muted-foreground block mb-1">
+                        City / Hub Name *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={newAreaCity}
+                        onChange={(e) => setNewAreaCity(e.target.value)}
+                        placeholder="e.g. Palakkad, Kannur, Malappuram"
+                        className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-foreground focus:border-brand focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="font-bold text-muted-foreground block mb-1">
+                        State / Region
+                      </label>
+                      <input
+                        type="text"
+                        value={newAreaState}
+                        onChange={(e) => setNewAreaState(e.target.value)}
+                        placeholder="e.g. Kerala"
+                        className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-foreground focus:border-brand focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="font-bold text-muted-foreground block mb-1">
+                        Hub Tag / Title
+                      </label>
+                      <input
+                        type="text"
+                        value={newAreaTag}
+                        onChange={(e) => setNewAreaTag(e.target.value)}
+                        placeholder="e.g. Regional Service Hub"
+                        className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-foreground focus:border-brand focus:outline-none"
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="font-bold text-muted-foreground block mb-1">
+                        Key Localities Covered (comma separated)
+                      </label>
+                      <input
+                        type="text"
+                        value={newAreaLocalities}
+                        onChange={(e) => setNewAreaLocalities(e.target.value)}
+                        placeholder="e.g. Palakkad Town, Ottapalam, Shoranur, Chittur"
+                        className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-foreground focus:border-brand focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="font-bold text-muted-foreground block mb-1">
+                        PIN Codes
+                      </label>
+                      <input
+                        type="text"
+                        value={newAreaPincodes}
+                        onChange={(e) => setNewAreaPincodes(e.target.value)}
+                        placeholder="e.g. 678001, 678002"
+                        className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-foreground focus:border-brand focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="font-bold text-muted-foreground block mb-1">
+                        Hub Manager
+                      </label>
+                      <input
+                        type="text"
+                        value={newAreaManager}
+                        onChange={(e) => setNewAreaManager(e.target.value)}
+                        placeholder="e.g. Rahul K"
+                        className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-foreground focus:border-brand focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="font-bold text-muted-foreground block mb-1">
+                        Desk Phone
+                      </label>
+                      <input
+                        type="text"
+                        value={newAreaPhone}
+                        onChange={(e) => setNewAreaPhone(e.target.value)}
+                        placeholder="+91 98956 88833"
+                        className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-foreground focus:border-brand focus:outline-none"
+                      />
+                    </div>
+                  </div>
+                  <div className="flex justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowAddAreaForm(false)}
+                      className="rounded-xl border border-border bg-surface px-4 py-2 text-xs font-bold text-foreground cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      className="rounded-xl bg-brand hover:bg-brand/90 px-5 py-2 text-xs font-black text-brand-foreground shadow-sm cursor-pointer"
+                    >
+                      Save &amp; Publish to Website
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+                {/* Custom Added Service Areas (appear first with Live badge & Delete) */}
+                {customServiceAreas.map((hub) => (
+                  <div key={hub.id} className="rounded-2xl border-2 border-brand/30 bg-card p-5 shadow-sm space-y-4">
+                    <div className="flex items-center justify-between border-b border-border pb-3">
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <h3 className="font-black text-foreground text-lg">{hub.city}</h3>
+                          <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-black text-emerald-600">
+                            LIVE
+                          </span>
+                        </div>
+                        <span className="text-xs text-muted-foreground">
+                          {hub.tag} • {hub.head}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          deleteCustomServiceArea(hub.id);
+                          loadData();
+                        }}
+                        className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-1.5 text-rose-600 hover:bg-rose-500/20 cursor-pointer"
+                        title="Remove Service Area"
+                      >
+                        <Trash2 className="size-3.5" />
+                      </button>
+                    </div>
+
+                    <div>
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground block mb-1.5">
+                        Key Localities Covered:
+                      </span>
+                      <div className="flex flex-wrap gap-1.5">
+                        {hub.coverage.map((loc) => (
+                          <span
+                            key={loc}
+                            className="rounded-md bg-surface px-2 py-0.5 text-[11px] font-medium text-foreground border border-border"
+                          >
+                            {loc}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="text-xs text-muted-foreground">
+                      <strong className="text-foreground">PIN Codes:</strong> {hub.pincodes}
+                    </div>
+
+                    <div className="border-t border-border pt-3 flex items-center justify-between">
+                      <span className="text-xs font-semibold text-emerald-600 flex items-center gap-1">
+                        <span className="size-2 rounded-full bg-emerald-500 animate-pulse" />
+                        Synced to Live Website
+                      </span>
+                      <a
+                        href={`tel:${hub.phone}`}
+                        className="text-xs font-bold text-brand hover:underline"
+                      >
+                        Call Desk
+                      </a>
+                    </div>
+                  </div>
+                ))}
+
+                {SERVICE_HUBS.map((hub) => (
                 <div key={hub.city} className="rounded-2xl border border-border bg-card p-5 shadow-sm space-y-4">
                   <div className="flex items-center justify-between border-b border-border pb-3">
                     <div>
@@ -2994,6 +3229,7 @@ export function AdminDashboard({ onLock }: { onLock?: () => void } = {}) {
                   </div>
                 </div>
               ))}
+              </div>
             </div>
           )}
 

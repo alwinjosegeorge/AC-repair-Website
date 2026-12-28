@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
@@ -14,7 +14,13 @@ import {
   Building,
   Navigation,
 } from "lucide-react";
-import { EGS_CALL_NUMBER, EGS_WHATSAPP_NUMBER } from "@/lib/store";
+import {
+  EGS_CALL_NUMBER,
+  EGS_WHATSAPP_NUMBER,
+  getCustomServiceAreas,
+  syncServiceAreasWithDatabase,
+  ServiceAreaEntry,
+} from "@/lib/store";
 import { trackCallClick, trackWhatsAppClick } from "@/lib/tracking";
 import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 import { buildSeoHead } from "@/lib/seo";
@@ -227,11 +233,40 @@ const SERVICE_HUBS: ServiceHub[] = [
 
 function ServiceAreasPage() {
   const [selectedCity, setSelectedCity] = useState("All");
+  const [customAreas, setCustomAreas] = useState<ServiceAreaEntry[]>([]);
+
+  useEffect(() => {
+    const loadAreas = () => setCustomAreas(getCustomServiceAreas());
+    loadAreas();
+    syncServiceAreasWithDatabase().then(loadAreas).catch(() => {});
+    window.addEventListener("egs_service_areas_updated", loadAreas);
+    return () => window.removeEventListener("egs_service_areas_updated", loadAreas);
+  }, []);
+
+  const allHubs: ServiceHub[] = [
+    ...SERVICE_HUBS,
+    ...customAreas
+      .filter((ca) => !SERVICE_HUBS.some((h) => h.city.toLowerCase() === ca.city.toLowerCase()))
+      .map((ca) => ({
+        city: ca.city,
+        state: ca.state || "Kerala",
+        tag: ca.tag || "Regional Service Hub",
+        email: "info@egsindia.in",
+        coverageAreas: ca.coverage.length > 0 ? ca.coverage : [`${ca.city} Town`],
+        avgResponseTime: "60 - 90 Mins",
+        activeTechnicians: ca.activeTechs || 4,
+      })),
+  ];
+
+  const filterCities = [
+    "All",
+    ...allHubs.map((h) => h.city),
+  ];
 
   const filteredHubs =
     selectedCity === "All"
-      ? SERVICE_HUBS
-      : SERVICE_HUBS.filter((h) => h.city.toLowerCase().includes(selectedCity.toLowerCase()));
+      ? allHubs
+      : allHubs.filter((h) => h.city.toLowerCase().includes(selectedCity.toLowerCase()));
 
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col font-sans">
@@ -278,7 +313,7 @@ function ServiceAreasPage() {
               Select City Hub:
             </span>
             <div className="flex items-center gap-2">
-              {["All", "Kollam", "Thiruvananthapuram", "Ernakulam (Kochi)", "Thrissur", "Alappuzha", "Kottayam", "Kozhikode", "Bangalore", "Chennai"].map((city) => (
+              {filterCities.map((city) => (
                 <button
                   key={city}
                   type="button"

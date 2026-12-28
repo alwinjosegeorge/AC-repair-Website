@@ -10,7 +10,23 @@ import {
   insertBookingToDatabase,
   updateBookingStatusInDatabase,
   fetchDatabaseSnapshot,
+  fetchCustomServiceAreasFromDatabase,
+  insertServiceAreaToDatabase,
+  deleteServiceAreaFromDatabase,
 } from "./db";
+
+export interface ServiceAreaEntry {
+  id: string;
+  city: string;
+  tag: string;
+  state: string;
+  coverage: string[];
+  pincodes: string;
+  head: string;
+  phone: string;
+  activeTechs: number;
+  isCustom?: boolean;
+}
 
 export type ServiceCategory =
   | "ac-service"
@@ -1266,6 +1282,7 @@ const STORAGE_KEYS = {
   CUSTOMERS: "egs_crm_customers_v3",
   TRANSACTIONS: "egs_crm_transactions_v2",
   INVOICES: "egs_crm_invoices_v2",
+  SERVICE_AREAS: "egs_crm_service_areas_v1",
 };
 
 /**
@@ -1318,11 +1335,13 @@ export async function syncBookingsWithDatabase(): Promise<Booking[]> {
     localStorage.setItem(STORAGE_KEYS.TECHNICIANS, JSON.stringify(snapshot.technicians || []));
     localStorage.setItem(STORAGE_KEYS.AMC, JSON.stringify(snapshot.amcContracts || []));
     localStorage.setItem(STORAGE_KEYS.TRANSACTIONS, JSON.stringify(snapshot.transactions || []));
+    localStorage.setItem(STORAGE_KEYS.SERVICE_AREAS, JSON.stringify(snapshot.serviceAreas || []));
 
     window.dispatchEvent(new Event("egs_bookings_updated"));
     window.dispatchEvent(new Event("egs_customers_updated"));
     window.dispatchEvent(new Event("egs_amc_updated"));
     window.dispatchEvent(new Event("egs_transactions_updated"));
+    window.dispatchEvent(new Event("egs_service_areas_updated"));
     return dbBookings;
   } catch (err) {
     console.warn("[Neon DB] Background sync skipped:", err);
@@ -2348,6 +2367,63 @@ export function getTransactions(): PaymentTransaction[] {
   } catch {
     return defaultFallback;
   }
+}
+
+export function getCustomServiceAreas(): ServiceAreaEntry[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.SERVICE_AREAS);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function syncServiceAreasWithDatabase(): Promise<ServiceAreaEntry[]> {
+  if (typeof window === "undefined") return [];
+  try {
+    const res = await fetchCustomServiceAreasFromDatabase();
+    if (!res.ok) return getCustomServiceAreas();
+    localStorage.setItem(STORAGE_KEYS.SERVICE_AREAS, JSON.stringify(res.areas));
+    window.dispatchEvent(new Event("egs_service_areas_updated"));
+    return res.areas;
+  } catch {
+    return getCustomServiceAreas();
+  }
+}
+
+export function saveCustomServiceArea(
+  areaData: Omit<ServiceAreaEntry, "id" | "isCustom">
+): ServiceAreaEntry {
+  const newArea: ServiceAreaEntry = {
+    ...areaData,
+    id: `custom-hub-${Date.now()}-${Math.floor(100 + Math.random() * 900)}`,
+    isCustom: true,
+  };
+  const current = getCustomServiceAreas();
+  const updated = [newArea, ...current];
+  if (typeof window !== "undefined") {
+    localStorage.setItem(STORAGE_KEYS.SERVICE_AREAS, JSON.stringify(updated));
+    window.dispatchEvent(new Event("egs_service_areas_updated"));
+  }
+  insertServiceAreaToDatabase(newArea).catch((err) =>
+    console.warn("[Neon DB] Failed to save custom service area:", err)
+  );
+  return newArea;
+}
+
+export function deleteCustomServiceArea(id: string): void {
+  const current = getCustomServiceAreas();
+  const updated = current.filter((a) => a.id !== id);
+  if (typeof window !== "undefined") {
+    localStorage.setItem(STORAGE_KEYS.SERVICE_AREAS, JSON.stringify(updated));
+    window.dispatchEvent(new Event("egs_service_areas_updated"));
+  }
+  deleteServiceAreaFromDatabase(id).catch((err) =>
+    console.warn("[Neon DB] Failed to delete custom service area:", err)
+  );
 }
 
 export function saveTransaction(txn: PaymentTransaction): void {

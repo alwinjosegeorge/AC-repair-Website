@@ -31,6 +31,8 @@ import {
   generateCustomerWhatsAppURL,
   EGS_CALL_NUMBER,
   EGS_WHATSAPP_NUMBER,
+  getCustomServiceAreas,
+  syncServiceAreasWithDatabase,
 } from "../lib/store";
 import {
   trackBookingStep,
@@ -516,6 +518,25 @@ export function BookingWizard({
 
   // Step 6: Created Booking result
   const [createdBooking, setCreatedBooking] = useState<Booking | null>(null);
+  const [availableCities, setAvailableCities] = useState<string[]>(MAJOR_CITIES);
+
+  useEffect(() => {
+    const mergeCities = () => {
+      const custom = getCustomServiceAreas().map((a) => a.city);
+      const merged = [
+        ...MAJOR_CITIES.filter((c) => c !== "Other City"),
+        ...custom.filter(
+          (c) => !MAJOR_CITIES.some((m) => m.toLowerCase() === c.toLowerCase())
+        ),
+        "Other City",
+      ];
+      setAvailableCities(merged);
+    };
+    mergeCities();
+    syncServiceAreasWithDatabase().then(mergeCities).catch(() => {});
+    window.addEventListener("egs_service_areas_updated", mergeCities);
+    return () => window.removeEventListener("egs_service_areas_updated", mergeCities);
+  }, []);
   const [errorMsg, setErrorMsg] = useState("");
 
   // Sync initialCategory prop
@@ -1663,7 +1684,7 @@ export function BookingWizard({
                       }`}
                     />
                     <datalist id="city-suggestions">
-                      {MAJOR_CITIES.map((c) => (
+                      {availableCities.map((c) => (
                         <option key={c} value={c} />
                       ))}
                     </datalist>
