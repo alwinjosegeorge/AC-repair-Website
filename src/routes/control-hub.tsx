@@ -1695,8 +1695,10 @@ export function AdminDashboard({ onLock }: { onLock?: () => void } = {}) {
                         return (
                         <tr
                           key={b.id}
-                          className={`hover:bg-surface/50 transition-colors cursor-pointer ${
-                            isUnread ? "bg-card" : "bg-surface/25 opacity-75"
+                          className={`transition-colors cursor-pointer ${
+                            isUnread
+                              ? "bg-card hover:bg-surface/50"
+                              : "bg-sky-100/65 hover:bg-sky-100/90 backdrop-blur-sm"
                           }`}
                           onClick={() => setSelectedBooking(b)}
                         >
